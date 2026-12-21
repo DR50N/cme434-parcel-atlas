@@ -48,7 +48,7 @@ input[type=range]{padding:0;accent-color:#07695e;cursor:pointer}
 #coordBox{padding:12px 0;border-bottom:1px solid #bacbc8}
 #locationPair{flex:1;min-width:min(100%,210px);margin:0}
 #coordNote{display:block;margin-top:8px;overflow-wrap:anywhere}
-#map{min-height:220px}
+#map{min-height:306px}
 
 .cellData{margin:12px 0}.cellData summary,.methods summary{color:#124d48}
 #variables{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:14px}
@@ -56,3 +56,7 @@ input[type=range]{padding:0;accent-color:#07695e;cursor:pointer}
 .metricWrap{overflow-x:auto}table{width:100%;font-size:13px;font-variant-numeric:tabular-nums;border-collapse:collapse}
 caption,th,td{padding:7px 4px;text-align:right;border-bottom:1px solid #c9d3d2}
 caption,th:first-child,td:first-child{text-align:left}caption{font-weight:bold}
+#frameOptions{justify-content:space-between;margin:6px 0 12px}
+#frameOptions label{display:flex;align-items:center;gap:6px}
+#frameOptions select{width:auto;font-size:14px;padding:5px 6px;margin:0}
+#graticule{height:18px;min-height:18px;width:18px;accent-color:#07695e;margin:0}

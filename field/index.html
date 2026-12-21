@@ -24,6 +24,7 @@
 <small>GLO-30 surface sampled on the 160 m grid. Drag to rotate, tap to inspect. Use 2D for distances and panning. Shading changes the apparent colours.</small></div>
 <p id="layerState" role="status"></p>
 <p id="legend" role="status">Karab&#252;k &#183; Konut index preview. Enable JavaScript for interactive estimates.</p><button id="retryMap" hidden>Retry map</button><span id="coverageStatus" role="status"></span><img id="preview" width="600" alt="Konut land price index, blue low to red high" src="data:image/png;base64,INDEX_IMAGE"><canvas id="map" tabindex="0" aria-describedby="mapHelp" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
+<div id="frameOptions" class="row"><label>Frame<select id="frameUnits"><option value="degrees">WGS84 · degrees</option><option value="utm">UTM 36N · metres</option></select></label><label><input type="checkbox" id="graticule" checked>Grid lines</label></div>
 <div class="row mapTools"><output id="magnification">1×</output><button id="reset">Reset view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
 <label class="townJump">Zoom to<select id="town" disabled><option value="">Choose a town</option></select></label><small id="mapHelp">Pinch or scroll to zoom. Drag or use arrow keys to pan. Tap a cell for its centre estimate.</small><div class="readout"><small class="tag" id="screen"></small><p id="cellInfo" role="status"></p>
 <div id="evidence" hidden><p id="refValue"></p><p id="terrainValue"></p>

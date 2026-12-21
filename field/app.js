@@ -6,11 +6,13 @@ const layers=[new Image(),new Image()];
 function paint(){
  if(!m||!focus||!layers[+coverage].naturalWidth)return;
  const w=canvas.width=Math.round(canvas.clientWidth*2),h=canvas.height=Math.round(canvas.clientHeight*2);
- const scale=Math.max(.01,Math.min((w-60)/m.width,(h-120)/m.height))*zoom;
- const ox=w/2-focus[0]*scale,oy=h/2-focus[1]*scale;
- view={scale,ox,oy};ctx.imageSmoothingEnabled=false;
+ const rect={left:44,right:w-44,top:44,bottom:h-104};
+ const scale=Math.max(.01,Math.min((w-112)/m.width,(h-172)/m.height))*zoom;
+ const ox=w/2-focus[0]*scale,oy=(rect.top+rect.bottom)/2-focus[1]*scale;
+ view={scale,ox,oy,rect};ctx.imageSmoothingEnabled=false;
  $('magnification').textContent=Number(zoom.toFixed(1))+'×';
  if(threeD){renderTerrain(w,h,scale);return}
+ ctx.save();ctx.beginPath();ctx.rect(rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top);ctx.clip();
  ctx.drawImage(layers[+coverage],ox,oy,m.width*scale,m.height*scale);
  if(split)drawSplit(w,h,ox,oy,scale);
  if(scale>=42){
@@ -35,7 +37,8 @@ function paint(){
   ctx.beginPath();ctx.arc(ox+(selected.col+.5)*scale,oy+(selected.row+.5)*scale,scale>=26?7:13,0,Math.PI*2);
   ctx.fillStyle='#122638';ctx.fill();ctx.stroke();
  }
- ctx.textAlign='left';ctx.fillStyle='#142f42';ctx.fillText('Grid N ↑',20,36);
+ ctx.restore();drawFrame(w,h,rect);
+ ctx.textAlign='left';ctx.fillStyle='#142f42';ctx.font='bold 22px Arial';
  const metres=[20000,10000,5000,2000,1000,500,200,100,50,20,10,5,2,1].find(n=>scale*n/m.step<=100)||1;
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(0,h-57,w,57);
  ctx.fillStyle='#142f42';ctx.fillRect(22,h-22,scale*metres/m.step,4);
@@ -102,7 +105,7 @@ function navigate(factor,from,to=from){
  const next=Math.min(128,Math.max(1,zoom*factor));
  if(next===1){reset();return}
  focus=focus.map((v,i)=>{
-  const mid=(i?canvas.height:canvas.width)/2;
+  const mid=i?(view.rect.top+view.rect.bottom)/2:canvas.width/2;
   return limit(v+(from[i]-mid-(to[i]-mid)*zoom/next)/view.scale,i?m.height:m.width);
  });
  zoom=next;paint();
@@ -136,6 +139,8 @@ canvas.onpointerup=e=>{
  const [x,y]=screenPoint(e);
  if(y>=canvas.height-57||x<0||x>=canvas.width||y<0)return;
  if(threeD){pickSurface(x,y);return}
+ const {left,right,top,bottom}=view.rect;
+ if(x<left||x>=right||y<top||y>=bottom){clear();$('cellInfo').textContent='Choose a cell inside the map frame.';return}
  if(pickMarker(x,y))return;
  unpick();const {ox,oy,scale}=view;
  const col=Math.floor((x-ox)/scale),row=Math.floor((y-oy)/scale);

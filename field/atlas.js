@@ -100,6 +100,7 @@ async function setView(kind){
   threeD=split=false;
   $('layerState').textContent='Optional layer unavailable. The 2D map is still active. Retry using the view button.';
  }
+ $('frameOptions').hidden=threeD;
  $('splitTools').hidden=!split;$('orbitTools').hidden=!threeD;
  $('mapHelp').hidden=threeD;
  for(const [key,on] of [['flat',!split&&!threeD],['oblique',threeD],['compare',split]])$(key).setAttribute('aria-pressed',String(on));
@@ -113,7 +114,7 @@ $('backdrop').onchange=()=>setView('split');
 $('markers').onclick=()=>{markers=!markers;$('markers').setAttribute('aria-pressed',String(markers));paint()};
 for(const k of ['swipe','bearing','tilt','exag'])$(k).oninput=paint;
 function drawSplit(w,h,ox,oy,scale){
- const cut=w*Number($('swipe').value)/100;
+ const cut=view.rect.left+(view.rect.right-view.rect.left)*Number($('swipe').value)/100;
  const img=$('backdrop').value==='sat'?satellite:shade;
  if(!img)return;
  ctx.save();ctx.beginPath();ctx.rect(0,0,cut,h);ctx.clip();
@@ -186,7 +187,7 @@ function exportPlate(){
  g.fillText('Karabük  /  '+$('mapTitle').textContent,32,50);
  g.font='22px Arial';
  const label=threeD?'3D · vertical '+$('exag').value+'×':split?'Split · left '+$('backdrop').selectedOptions[0].text:'2D · grid north';
- g.fillText(current.version+'  /  '+current.date+'  /  '+label,32,90,width-64);
+ g.fillText(current.version+'  /  '+current.date+'  /  '+label+(threeD?'':'  /  '+$('frameUnits').selectedOptions[0].text),32,90,width-64);
  g.fillStyle='#e5ecea';g.fillRect(0,110,width,canvas.height);
  g.drawImage(canvas,Math.floor((width-canvas.width)/2),110);
  g.fillStyle='#122f40';g.font='20px Arial';

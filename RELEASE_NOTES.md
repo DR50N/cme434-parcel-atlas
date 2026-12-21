@@ -1,4 +1,6 @@
-# Parcel Atlas 1.4.0
+# Parcel Atlas 1.4.1
+
+The 2D map and PNG now carry a dynamic WGS84 or UTM coordinate frame. The R06 model and update algorithm are unchanged from 1.4.0.
 
 R06 adopts Copernicus GLO-30 terrain with documented observation period and vertical datum. The public app combines aggregate training statistics with uploaded examples, accepts separate evaluation labels and exports accuracy scores. An offline reproduction command checks the public model and recomputes study metrics from error totals. All example offers are generated. Real records remain private.
 

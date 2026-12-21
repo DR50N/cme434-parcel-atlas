@@ -1,6 +1,6 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
-**Parcel Atlas · Karabük Province, Türkiye · Field model and update lab 1.4.0**
+**Parcel Atlas · Karabük Province, Türkiye · Field model and update lab 1.4.1**
 
 CME434 Geographic Information Systems, Karabük University · Department of Computer Engineering
 

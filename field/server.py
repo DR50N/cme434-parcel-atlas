@@ -59,7 +59,7 @@ def png(colors,classes,mask=None):
     b=io.BytesIO()
     Image.fromarray(rgba).save(b,'PNG')
     return b.getvalue()
-meta=dict(version='R06',model='Log Ridge',n=184,cells=len(x),step=step,width=width,height=height,
+meta=dict(west=xmin-step/2,north=ymax+step/2,version='R06',model='Log Ridge',n=184,cells=len(x),step=step,width=width,height=height,
           median=med,towns=towns,zones=M['zones'],support_cells=int(safe.sum()),support_pct=round(float(safe.mean()*100),1),palette=palette)
 files={'/':('text/html; charset=utf-8',(HERE/'index.html').read_bytes()),
        '/app.js':('text/javascript; charset=utf-8',(HERE/'app.js').read_bytes()),
@@ -142,7 +142,7 @@ def build_page():
     data=dict(meta=meta,grid=grid,study=study,coverage=b64(files['/support.png'][1]),
               point=point,estimate=lab.handle(dict(point=point)))
     payload=json.dumps(data,allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
-    js="(()=>{\n"+'\n'.join((HERE/name).read_text('utf8') for name in ('app.js','lab.js','atlas.js'))+"\n})();"
+    js="(()=>{\n"+'\n'.join((HERE/name).read_text('utf8') for name in ('app.js','lab.js','atlas.js','frame.js'))+"\n})();"
     css=(HERE/'style.css').read_text('utf8')+'\n#preview{width:100%;height:auto}#preview:not([hidden])+canvas{display:none}'
     html=files['/'][1].decode().replace('INDEX_IMAGE',index).replace('ATLAS_DATA',payload)
     html=html.replace('<!-- atlas-style -->',f'<style>{css}</style>')
