@@ -20,6 +20,10 @@ The index has a median of 100 over 157,631 interior grid centres, using a refere
 
 ## Local software checks
 
-The Windows CPython 3.12 test suite covers 140 checks. It verifies coordinates, GeoTIFF alignment, feature extraction, spatial splitting, SHAP reconstruction, refitting, upload rejection, downloads, scenario results and privacy boundaries. Two executable notebooks repeat numerical checks. Eight map plates were rendered from the same run.
+The Windows CPython 3.12 suite passed 142 checks. It verifies coordinates, GeoTIFF alignment, feature extraction, spatial splitting, SHAP reconstruction, refitting, upload rejection, downloads, scenario results and session isolation. Two executable notebooks repeat numerical checks. Eight map plates were rendered from the baseline.
+
+The release rehearsal started with the 92 files from the original Git snapshot. A fresh run used the 18 pinned application dependencies. All 15 CSV tables matched the prior open run byte for byte. The saved metrics matched after excluding the UTC run time. The updated server was tested with the generated data. Invalid uploads no longer reserve update slots. The hosted configuration rejects private mode and requires session cookies for validation.
+
+The browser results below describe the earlier preview. The release rehearsal used in-process HTTP tests without operating a browser. Image builds, public HTTPS sessions and hosted browser checks require independent verification.
 
 The four browser scripts run against the local synthetic server with a disposable Chromium profile. They take the browser executable, an existing axe-core JavaScript file, a screenshot directory and the local port as arguments. Together they perform 240 assertions and 46 targeted accessibility scans covering desktop and phone sizes, zoom up to 19, 3D selection and recovery, two independent sessions, validation, retraining and restoration. No violations were detected in those scans. Manual assistive technology testing, physical phones and hosted Linux operation remain separate checks.

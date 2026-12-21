@@ -17,7 +17,7 @@
 <script defer src="/static/app.js"></script>
 </head>
 {% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="/static/icons.svg#{{name}}"></use></svg>{% endmacro %}
-<body>
+<body data-hosted="{{'true' if hosted else 'false'}}">
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="mast" inert>
   <div class="brand">
@@ -185,15 +185,16 @@
 </section>
 <section id="update" class="page report-page" hidden aria-label="Data lab">
   <div class="report-inner">
-    <div class="section-title"><div><span class="eyebrow">Data lab &nbsp;/&nbsp; Local processing</span><h1>Update the valuation</h1></div><span class="mono" id="updateVersion"></span></div>
-    <p class="lead">{% if simulated %}This workspace is for simulated records only. Use the private collection workflow for real ads. {% endif %}Changes stay in this browser session for up to two inactive hours or until the server stops. Download any results you need to keep.</p>
+    <div class="section-title"><div><span class="eyebrow">Data lab &nbsp;/&nbsp; {{ 'Hosted simulation' if hosted else 'Server processing' }}</span><h1>Update the valuation</h1></div><span class="mono" id="updateVersion"></span></div>
+    <p class="lead" id="uploadNotice">{% if simulated %}<strong>Simulated data only.</strong> Validating sends the file to the application server. Never upload real ads, private locations or personal data. {% endif %}The server keeps updates in session memory. Sessions expire after two inactive hours or a restart. Download results before resetting.</p>
+    {% if hosted %}<p id="directSession" hidden><a href="/" target="_blank" rel="noopener noreferrer">Open Parcel Atlas in a separate tab</a> before updating if the embedded view blocks cookies. Each view can have a separate session.</p>{% endif %}
     <div class="lab">
       <section><h2>1. Prepare the input</h2>
         <form id="upload">
           <label>Dataset<select id="kind"><option value="labels">New listings with prices</option><option value="features">Feature corrections at existing points</option></select></label>
           <p class="muted" id="formatHelp"></p><details id="schema"><summary>Check the format</summary><div id="schemaDetails"></div></details>
           <div class="links" id="templates"></div>
-          <label id="drop"><span>{{icon("up")}}Select a CSV or GeoJSON file</span><input type="file" id="file" name="file" accept=".csv,.geojson" required></label>
+          <label id="drop"><span>{{icon("up")}}Select a CSV or GeoJSON file</span><input type="file" id="file" name="file" accept=".csv,.geojson" aria-describedby="uploadNotice formatHelp" required></label>
           <button class="strong" type="submit" id="validate">Validate file {{icon("arr")}}</button>
           <div id="fileError" class="error" role="alert" hidden></div>
         </form>
@@ -223,6 +224,7 @@
     <div id="methodData"></div>
     <h3>Where the layers come from</h3>
     <dl class="source-list" id="lineage"></dl>
+    <p><a href="https://github.com/DR50N/cme434-parcel-atlas/tree/main/data" target="_blank" rel="noopener noreferrer">Download the geographic layers</a> &middot; <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md" target="_blank" rel="noopener noreferrer">Layer sources and licences</a> &middot; <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/data/display/NOTICE.md" target="_blank" rel="noopener noreferrer">Map credits and terms</a></p>
     <h3>Reading this sheet</h3>
     <p>The grid uses WGS84 / UTM zone 36N (EPSG:32636). Coordinates around the map use WGS84 degrees. The 2D screen uses Web Mercator (EPSG:3857). The scale is local to the middle latitude of the view.</p>
     <p>The numbered symbols follow the results list. A leader line connects each displaced number to its sample location. The interface has no cadastral lot boundaries. Land-use labels and building limits are model assumptions.</p>

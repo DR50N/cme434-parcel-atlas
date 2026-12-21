@@ -2,14 +2,14 @@
 
 | Assessment item | Marks | Evidence and remaining condition |
 |---|---:|---|
-| Study area and listing collection | 10 | Karabük Province. The dated satellite preview is from AWS. The authenticated classroom RGB capture is retained privately. The manual field register remains outstanding. |
+| Study area and listing collection | 10 | Karabük Province. The dated satellite preview is from AWS. The authenticated classroom RGB capture is retained privately. An eligible field cohort remains outstanding. The current software demonstration uses no observed prices. |
 | Coordinates and advertisement details | 10 | The private workflow requires all prescribed fields and a map position. Its [validator](../atlas/intake.py) cannot certify a user's collection method. No real ad records are supplied. |
 | Feature preparation | 10 | Five parcel attributes, eleven raster predictors and nine distances. The [Earth Engine script](../gee/karabuk.js) requires registration and actual export evidence. |
 | Spatial dataset | 10 | The local example generates point formats, a regression table, a dictionary, Global Moran's I and a multiple-testing-adjusted LISA map. |
 | Models | 15 | Random Forest, XGBoost and LightGBM. Three configurations per family, spatial tuning, five outer folds, withheld errors and TreeSHAP. Results describe a simulation. |
 | Value map | 5 | Reference profile over the 160 m grid, TL/m² and median-normalised index. |
-| Decision support | 20 | Selection, buyer comparison, filters, ranking, scenarios, local upload validation, retraining, changes and exports. Academic identity remains withheld in this preview. |
-| Reproducibility and publication | 20 | Source, geographic inputs, notebooks and dependency pins. The credited final release, hosted application, DOI badge and field report require separate evidence. |
+| Decision support | 20 | Selection, buyer comparison, filters, ranking, scenarios, local upload validation, retraining, changes and exports. The shared page footer identifies the author and supervisor. The demonstration uses generated data. |
+| Reproducibility and publication | 20 | Source, geographic inputs, notebooks and dependency pins. The project README records verified release links. The field report and empirical results require separate evidence. |
 
 Marks are rubric weights only. This table does not award a grade.
 

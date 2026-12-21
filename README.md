@@ -1,10 +1,22 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
-**Parcel Atlas · Karabük Province, Türkiye**
+**Parcel Atlas · Karabük Province, Türkiye · Simulation edition 1.0.0**
 
 CME434 Geographic Information Systems, Karabük University · Department of Computer Engineering
 
-> **Research software preview.** This repository provides code, reproducible open geography and an offline generator for testing. There are **zero verified advertisements** here. The generated prices cannot be used for property, tax or planning decisions. Guidance only. This is not an official appraisal by a licensed valuation expert.
+**Osamah Abdullah Omar Al Kubati** · Student number 2110213617
+
+Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
+
+[Source repository](https://github.com/DR50N/cme434-parcel-atlas) · [Geographic data and licences](docs/SOURCES.md)
+
+> **Software demonstration with simulated prices.** The geographic layers describe Karabük. The 420 offers, prices and parcel attributes are generated for testing. There are **zero verified advertisements** here. Do not use these estimates for property, tax or planning decisions. This is not an official appraisal by a licensed valuation expert.
+
+## Software release
+
+[Release notes](RELEASE_NOTES.md) · [Citation](CITATION.cff) · [MIT licence for original code](LICENSE)
+
+The open edition uses 157,631 reference cells at 160 m spacing. The reference XGBoost run scored R² 0.743 with a root mean squared error of 615.88 TL/m² across five spatial folds. These are simulation results. The separate classroom Earth Engine experiment uses a different boundary and grid.
 
 ## Explore a valuation
 
@@ -22,7 +34,15 @@ python -m tools.transfer_check --run outputs/simulation
 python run.py --port 8458 --open
 ```
 
-Open http://127.0.0.1:8458/ on the same computer. Check `/health` for the workload mode and grid count. Rebuild in a fresh folder to preserve older runs. The [container recipe](Dockerfile) uses the same commands at build time and serves with Waitress on port 7860. It excludes private files, observations and earlier results from its build context. The server recomputes the estimator from numeric model inputs and verifies it against saved predictions on startup. It never unpickles uploaded models.
+Open http://127.0.0.1:8458/ on the same computer. Check `/health` for mode `simulation` and 157,631 grid centres. Rebuild in a fresh folder to preserve older runs. The [container recipe](Dockerfile) uses the same commands at build time and serves with Waitress on port 7860 behind HTTPS. The server reconstructs the estimator from numeric inputs and verifies it against saved predictions on startup. It never unpickles uploaded models.
+
+## Test a model update
+
+1. Open **Data lab** in a direct session. Use **Demo · CSV** under new listings, then validate and train. The expected change is S01 with 420 examples to S02 with 432. Compare the scores, version date, price map and median-normalised index. Download a result.
+2. Restore the baseline. Switch to feature corrections, download **Demo · GeoJSON** and repeat. Three examples change and the count stays at 420. Restore the baseline again.
+3. Use only generated examples. Uploads go to the Python server. Session updates are temporary. Never upload real ads, personal details or private coordinates. The hosted version accepts feature corrections labelled `simulation` only.
+
+The [deployment guide](docs/HOSTING.md) describes the isolated build, HTTPS session requirements, health checks and release verification.
 
 ## Reproduce and inspect
 
@@ -33,4 +53,4 @@ Open http://127.0.0.1:8458/ on the same computer. Check `/health` for the worklo
 
 ## Field and release status
 
-This source preview uses a separate OpenStreetMap boundary and Copernicus surface model. An authenticated Earth Engine session confirmed the four scenes and dated RGB map for the classroom grid. This open build uses a different grid and the AWS mosaic. The field study still requires 300 or more qualifying manual entries, a matched geographic stack and separate model validation. See [course alignment](docs/COURSE_ALIGNMENT.md) and [release boundaries](docs/RELEASE.md). Academic credits, the original-code licence, a verified public application URL and the final Zenodo DOI remain pending in this preview. Third-party data and software retain their stated licences.
+This software uses a separate OpenStreetMap boundary and Copernicus surface model. An authenticated Earth Engine session confirmed the four scenes and dated RGB map for the classroom grid. This open build uses a different grid and the AWS mosaic. The field study still requires 300 or more qualifying manual entries, a matched geographic stack and separate model validation. See [course alignment](docs/COURSE_ALIGNMENT.md) and [release boundaries](docs/RELEASE.md). AI assistance supported implementation, documentation and testing. No assisted leads were used as model observations. The MIT licence applies to original code. Geographic layers, library code and fonts retain their [specific terms](data/display/NOTICE.md).

@@ -1,5 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
+const hosted=document.body.dataset.hosted==="true";
+if(hosted && window.self!==window.top)$("directSession").hidden=false;
 const all=q=>Array.from(document.querySelectorAll(q));
 const on=(id,event,fn)=>$(id).addEventListener(event,fn);
 const fmt=(v,n=0)=>Number(v).toLocaleString("en-GB",{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -819,7 +821,7 @@ function displaySchema(type){
   $("schemaDetails").innerHTML=`<p>UTF-8 CSV or a GeoJSON collection of points. Use WGS84 degrees, longitude first. Dates use YYYY-MM-DD. Enter numbers without thousands separators.</p>
       <dl class="source-list">${labels?`<dt>Prices and planning</dt><dd>Enter total TL and land area in m². Emsal is a ratio from 0 to 20. Gabari is height in metres. Leave unknown planning numbers empty.</dd>
         <dt>Zoning</dt><dd>${ctx.zones.map(esc).join(", ")}</dd><dt>Title deed</dt><dd>${ctx.deeds.map(esc).join(", ")}</dd>`:
-      `<dt>Position</dt><dd>WGS84 coordinates must identify exactly one existing point within 0.5 m.</dd><dt>Method</dt><dd>field, gee, gis or simulation</dd>
+      `<dt>Position</dt><dd>WGS84 coordinates must identify exactly one existing point within 0.5 m.</dd><dt>Method</dt><dd>${hosted?"simulation only":"field, gee, gis or simulation"}</dd>
         <dt>Indicators</dt><dd>Indices are unitless. Shares range from zero to one. Distances, elevation and relief use metres. Slope uses degrees.</dd>`}</dl>`;
 }
 

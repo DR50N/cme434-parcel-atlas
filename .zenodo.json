@@ -1,0 +1,21 @@
+{
+  "title": "A GIS and ML-Based Land Parcel Valuation System for Decision Support",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Al Kubati, Osamah Abdullah Omar",
+      "affiliation": "Karabük University"
+    }
+  ],
+  "description": "<p>Simulation software for Karabük Province with public geographic layers, 420 generated offers, spatial model validation, SHAP, valuation maps and an interactive Python application. No field observations are distributed. These results cannot establish market value. The classroom Earth Engine experiment uses a different grid.</p><p>CME434 Geographic Information Systems, Karabük University</p><p>Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab</p><p>Version 1.0.0 is the simulation edition. The MIT licence covers original code only. Geographic data, fonts and bundled software retain their source-specific licences. AI assistance supported development, documentation and testing.</p>",
+  "keywords": [
+    "GIS",
+    "spatial regression",
+    "Karabük",
+    "simulation"
+  ],
+  "language": "eng",
+  "license": "mit",
+  "access_right": "open",
+  "version": "1.0.0"
+}

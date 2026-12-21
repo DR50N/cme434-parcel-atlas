@@ -1,0 +1,17 @@
+# Parcel Atlas for Karabük · Simulation edition 1.0.0
+
+This academic software demonstrates GIS and machine learning methods for land valuation in Karabük Province, Türkiye. All 420 example offers, their dates and prices are generated. The geographic data come from documented public sources. No verified advertisements or private field records are distributed.
+
+## Explore the application
+
+Compare a selected offer with a prediction from a model trained outside its spatial block. Search by area, budget and zoning. Inspect the ±15% buyer rule, change the floor area ratio and switch between the 2D map and terrain. The price index uses a provincial reference median of 100. A 160 m grid cell represents a hypothetical reference lot. Zooming cannot resolve parcel boundaries or the value of a specific property.
+
+## Reproduce the analysis
+
+The open geography uses an OpenStreetMap boundary and Copernicus GLO-30 elevation. The workflow generates 25 predictors and compares Random Forest, XGBoost and LightGBM using five spatial folds over 49 occupied blocks. The reference XGBoost run produced a pooled R² of 0.743 and a root mean squared error of 615.88 TL/m² on generated examples. These metrics describe the simulation only. Across 157,631 cell centres, 103,695 have limited support. The classroom Earth Engine comparison uses a different grid.
+
+The Python backend works with stored geographic layers. Demo CSV and GeoJSON inputs exercise validation, retraining, version comparison, map regeneration and exports. Never upload real listings or private data. Use the project README for reproducible commands, the source register for data terms and the verification record for limitations.
+
+## Scope
+
+AI assistance supported engineering, documentation and software checks. No assisted lead was admitted to this simulation. The manual collection requirement remains open. This software provides educational guidance only. It is not an official appraisal by a licensed valuation expert.

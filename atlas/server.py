@@ -94,9 +94,11 @@ class Workspace:
             model_lock.release()
 
 
-def create_app(geo=None,base=None,allow_private=False):
+def create_app(geo=None,base=None,allow_private=False,*,hosted=False):
     geo=geo or Geography()
     base=base or reopen(geo,OUT/"simulation")
+    if hosted and (allow_private or base.summary["mode"]!="simulation"):
+        raise RuntimeError("Hosting is restricted to the generated simulation.")
     if base.summary["mode"]=="private" and not allow_private:
         raise RuntimeError("Private reports are local-only. Use the explicit local launcher.")
     # Supplemental checks belong only to the exact batch run that generated them.
@@ -111,6 +113,10 @@ def create_app(geo=None,base=None,allow_private=False):
     app=Flask(__name__,template_folder=str(ROOT/"templates"),static_folder=str(ROOT/"static"))
     app.config.update(SECRET_KEY=secrets.token_bytes(32),MAX_CONTENT_LENGTH=3_200_000,
                       SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Strict",MAX_FORM_PARTS=6)
+    if hosted:
+        # The Space runs behind HTTPS. Separate embedded and direct sessions where supported.
+        app.config.update(SESSION_COOKIE_SECURE=True,SESSION_COOKIE_PARTITIONED=True,
+                          SESSION_COOKIE_SAMESITE="None")
     app.json.ensure_ascii=False
     workspaces={}
     registry_lock=threading.Lock()
@@ -118,7 +124,7 @@ def create_app(geo=None,base=None,allow_private=False):
     shared=Workspace(base)
     app.extensions["atlas_state"]=workspaces
 
-    def workspace(edit=False):
+    def workspace():
         key=session.get("atlas")
         if not key:
             key=secrets.token_urlsafe(18)
@@ -128,10 +134,6 @@ def create_app(geo=None,base=None,allow_private=False):
             for sid in list(workspaces):
                 if now-workspaces[sid].stamp>7200 and not workspaces[sid].busy:
                     del workspaces[sid]
-            if key not in workspaces and edit:
-                if len(workspaces)>=8:
-                    raise Invalid("The local update queue is full. Try again later.")
-                workspaces[key]=Workspace(base)
             state=workspaces.get(key,shared)
             state.stamp=now
             return state
@@ -177,7 +179,7 @@ def create_app(geo=None,base=None,allow_private=False):
     def main():
         workspace()
         return render_template("index.html",title=TITLE,student=STUDENT,supervisor=SUPERVISOR,
-                               simulated=base.summary["mode"]=="simulation")
+                               simulated=base.summary["mode"]=="simulation",hosted=hosted)
 
     @app.get("/health")
     def health():
@@ -302,16 +304,20 @@ def create_app(geo=None,base=None,allow_private=False):
 
     @app.post("/api/validate")
     def validate():
-        kind=one_of(request.form.get("kind"),"Input type",["labels","features"])
-        upload=request.files.get("file")
-        if upload is None or not upload.filename:
-            raise Invalid("Select a CSV or GeoJSON file.")
-        state=workspace(edit=True)
+        if hosted and not session.get("atlas"):
+            raise Invalid("Open Parcel Atlas in its own tab and allow session cookies before uploading.")
+        current=workspace()
+        # Work on a disposable object until the first valid upload. Never stage on the shared view.
+        state=Workspace(base) if current is shared else current
         with state.lock:
             if state.busy:
                 raise Invalid("A model is currently training.")
             state.stage=None
             state.error=None
+            kind=one_of(request.form.get("kind"),"Input type",["labels","features"])
+            upload=request.files.get("file")
+            if upload is None or not upload.filename:
+                raise Invalid("Select a CSV or GeoJSON file.")
             active=state.active.data
             private=state.active.summary["mode"]=="private"
             rows=read_table(upload.read(),Path(upload.filename).suffix.lower()[1:],
@@ -328,11 +334,20 @@ def create_app(geo=None,base=None,allow_private=False):
                     if (dates.max()-dates.min()).days>62:
                         raise Invalid("The combined private cohort exceeds the 62-day study window.")
             else:
+                if hosted and any(r["method"]!="simulation" for r in rows):
+                    raise Invalid("Use only simulated feature updates with method set to simulation.")
                 if state.active.summary["mode"]=="private" and any(r["method"]=="simulation" for r in rows):
                     raise Invalid("Simulated corrections cannot enter a private run.")
                 stage=apply_features(rows,active,geo)
-            state.stage=stage
-            state.progress="Validated"
+            with registry_lock:
+                key=session["atlas"]
+                if workspaces.get(key,shared) is not current:
+                    raise Invalid("Your session changed during validation. Reload and try again.")
+                if current is shared and len(workspaces)>=8:
+                    raise Invalid("All update slots are in use. Try again later.")
+                state.stage=stage
+                state.progress="Validated"
+                workspaces[key]=state
             return jsonify(changes=len(rows),count=len(stage),previous=len(active),kind=kind)
 
     @app.post("/api/train")

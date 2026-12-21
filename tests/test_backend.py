@@ -136,6 +136,51 @@ def test_failed_training_preserves_baseline(geo,run,monkeypatch):
     assert "Private data" not in item.error
 
 
+def test_invalid_uploads_do_not_consume_slots(geo,run):
+    host=create_app(geo,run)
+    slots=host.extensions["atlas_state"]
+    for _ in range(10):
+        assert send(host.test_client(),"labels",b"malformed").status_code==400
+    assert len(slots)==0
+    sample=(DEMO/"add_12_simulated.csv").read_bytes()
+    clients=[host.test_client() for _ in range(9)]
+    for c in clients[:8]:
+        assert send(c,"labels",sample).status_code==200
+    assert len(slots)==8
+    assert send(clients[-1],"labels",sample).status_code==400
+    assert not clients[-1].get("/api/progress").json["staged"]
+    assert clients[0].post("/api/reset",headers=HEAD).status_code==200
+    assert send(clients[-1],"labels",sample).status_code==200
+    assert clients[-1].post("/api/validate",headers=HEAD,data={"kind":"labels"}).status_code==400
+    assert not clients[-1].get("/api/progress").json["staged"]
+
+
+def test_hosted_session_and_simulation(geo,run):
+    with pytest.raises(RuntimeError,match="generated simulation"):
+        create_app(geo,run,allow_private=True,hosted=True)
+    private=replace(run,summary=dict(run.summary,mode="private"))
+    with pytest.raises(RuntimeError,match="generated simulation"):
+        create_app(geo,private,hosted=True)
+    host=create_app(geo,run,hosted=True)
+    client=host.test_client()
+    origin="https://atlas.example.invalid"
+    def correct(data):
+        return client.post("/api/validate",base_url=origin,headers={**HEAD,"Origin":origin},
+                           data={"kind":"features","file":(io.BytesIO(data),"changes.geojson")})
+    sample=(DEMO/"revise_3_simulated.geojson").read_bytes()
+    assert "session cookies" in correct(sample).json["error"]
+    page=client.get("/",base_url=origin)
+    assert all(flag in page.headers["Set-Cookie"] for flag in
+               ["HttpOnly","Secure","Partitioned","SameSite=None"])
+    assert b"directSession" in page.data and b"application server" in page.data
+    assert correct(sample.replace(b'"simulation"',b'"field"')).status_code==400
+    assert not host.extensions["atlas_state"]
+    assert correct(sample).json["changes"]==3
+    assert client.get("/api/progress",base_url=origin).json["staged"]
+    assert not host.test_client().get("/api/progress",base_url=origin).json["staged"]
+    assert client.post("/api/reset",base_url=origin,headers=HEAD).json["reset"]
+
+
 def test_size_and_duplicate_rejection(client):
     too_big=send(client,"labels",b"n"*3200001)
     assert too_big.status_code==413
