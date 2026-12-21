@@ -1,0 +1,165 @@
+{
+  "osm": {
+    "sha256": "f9aa77eb5af90979a787f93091c6acbc848ac06562219975957430ea0961f2d5",
+    "replication_utc": "2026-12-19T21:20:56+00:00",
+    "extent_wsen": [
+      31.82,
+      40.59,
+      33.47,
+      41.8
+    ],
+    "source": "https://download.geofabrik.de/europe/turkey.html",
+    "attribution": "© OpenStreetMap contributors · ODbL 1.0",
+    "license": "https://www.openstreetmap.org/copyright",
+    "staged_rows": {
+      "lines": 38172,
+      "multipolygons": 36501,
+      "points": 3333
+    },
+    "staged_mixed_areas": 13,
+    "by_kind": {
+      "street": 19951,
+      "track": 6694,
+      "tertiary": 4429,
+      "residential": 4417,
+      "service": 2370,
+      "forest": 1554,
+      "neighbourhood": 1532,
+      "village": 1357,
+      "major": 1144,
+      "stream": 838,
+      "path": 833,
+      "secondary": 789,
+      "rail": 460,
+      "water": 420,
+      "grass": 357,
+      "river": 185,
+      "primary": 185,
+      "suburb": 183,
+      "hamlet": 141,
+      "poi": 124,
+      "park": 111,
+      "industrial": 88
+    },
+    "intersecting_province": {
+      "street": 4737,
+      "track": 1616,
+      "residential": 1260,
+      "tertiary": 962,
+      "service": 649,
+      "neighbourhood": 466,
+      "forest": 327,
+      "village": 281,
+      "rail": 229,
+      "major": 223,
+      "path": 198,
+      "secondary": 143,
+      "stream": 141,
+      "grass": 100,
+      "primary": 98,
+      "suburb": 61,
+      "poi": 34,
+      "water": 31,
+      "park": 29,
+      "river": 29,
+      "industrial": 25,
+      "hamlet": 7
+    },
+    "output": {
+      "rows": 48162,
+      "bytes": 33460224,
+      "sha256": "bd8818edab3369b8768a91eafb4d1beb2345680d02330c7d9aa3294a81e8ffc6",
+      "crs": "EPSG:4326",
+      "extent_wsen": [
+        31.82,
+        40.59,
+        33.47,
+        41.8
+      ],
+      "invalid_after_reopen": 0
+    }
+  },
+  "microsoft": {
+    "source": "https://github.com/microsoft/GlobalMLBuildingFootprints",
+    "attribution": "Microsoft Global ML Building Footprints",
+    "license": "https://cdla.dev/permissive-2-0/",
+    "tiles": [
+      {
+        "quadkey": "120323323",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=120323323/part-00012-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "80fd4d0a381c771b9a910ad30c19b0c13a08e57babe4b2977bf4bdff0d178995"
+      },
+      {
+        "quadkey": "120323330",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=120323330/part-00089-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "a91eb022448021832ac098e39cb89698feab7d5e944326463bc7fb919b583a53"
+      },
+      {
+        "quadkey": "120323331",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=120323331/part-00061-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "6b5b6cc4f1980b2467e98576f7e278f9da7618b95e471efdd3395e56b82dee06"
+      },
+      {
+        "quadkey": "120323332",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=120323332/part-00102-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "668e7c8602ff4be4c9b4afd53f17c5ed3a9e8b2ed6ef4abda6ed95e5f138e451"
+      },
+      {
+        "quadkey": "120323333",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=120323333/part-00032-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "6dd7b93a30f2fe2283b3687e26a8a5911a340fbdb42af0161181a914f5aea001"
+      },
+      {
+        "quadkey": "122101101",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=122101101/part-00014-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "04b7148b0d1c847167609a63b21386f614221a19ae4afe376f19bdc731a63710"
+      },
+      {
+        "quadkey": "122101110",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=122101110/part-00040-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "f664922fcee4b2ab6447a4dbacf3552b2164769113dfe0fd8ffd457366d1b7d7"
+      },
+      {
+        "quadkey": "122101111",
+        "url": "https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/global-buildings.geojsonl/RegionName=Turkey/quadkey=122101111/part-00180-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz",
+        "catalogue_upload": "2026-02-23",
+        "sha256": "6dd8b44f78bf0f222158d1211521551320ab06dc9ac606acf5713b08ac62c0b6"
+      }
+    ],
+    "selection": "Complete polygons intersecting the OSM province plus a 0.02 degree display margin.",
+    "limitations": "Automated image interpretation. Roof outlines may be offset, missing or stale. No legal boundaries, survey accuracy, heights or building identities.",
+    "source_rows": 639811,
+    "invalid_or_not_polygon": 2,
+    "intersecting": 106144,
+    "exact_duplicate_count": 0,
+    "centres_inside_province": 98090,
+    "centres_within_1km_of_town_label": {
+      "Karabük": 1213,
+      "Safranbolu": 1674,
+      "Yenice": 821,
+      "Eflani": 645,
+      "Ovacık": 440,
+      "Eskipazar": 1148
+    },
+    "output": {
+      "rows": 106144,
+      "bytes": 22945792,
+      "sha256": "34038acb59d66d26cd90b6fdfd0f77bfe468ebd801c4f7fef5c093260678bb83",
+      "crs": "EPSG:4326",
+      "extent_wsen": [
+        32.072185362653265,
+        40.797441389826446,
+        33.1746302482168,
+        41.597487348212866
+      ],
+      "invalid_after_reopen": 0
+    }
+  }
+}

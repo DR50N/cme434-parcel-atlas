@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.geojson -text
+/data/**/*.json -text
+*.tif binary
+*.gpkg binary
+*.npz binary
+*.ttf binary
+/static/vendor/* -whitespace
+/data/** whitespace=cr-at-eol

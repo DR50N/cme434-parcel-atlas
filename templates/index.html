@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102f3e">
+<title>Parcel Atlas · Karabük · CME434</title>
+<link rel="icon" href="/static/mark.svg">
+
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/workspace.css">
+<script defer src="/static/terrain.js"></script>
+<script defer src="/static/detail.js"></script>
+<script defer src="/static/scene.js"></script>
+<script defer src="/static/vendor/leaflet.js"></script>
+<script defer src="/static/app.js"></script>
+</head>
+{% macro icon(name) %}<svg class="ico" aria-hidden="true"><use href="/static/icons.svg#{{name}}"></use></svg>{% endmacro %}
+<body>
+<a class="skip" href="#main">Skip to workspace</a>
+<header class="mast" inert>
+  <div class="brand">
+    <img src="/static/mark.svg" alt="" width="44" height="44"><b>Parcel Atlas</b>
+    <span class="edition">Karabük <span>Türkiye</span></span>
+  </div>
+  <nav class="primary" aria-label="Main views">
+    <button data-page="explore" aria-current="page">{{icon("map")}}Explore</button>
+    <button data-page="evidence">{{icon("chart")}}Model evidence</button>
+    <button data-page="update">{{icon("up")}}Data lab</button>
+  </nav>
+  <div class="mast-actions">
+    <span class="mode" id="dataMode" title="{% if simulated %}Simulated prices · no market validation{% else %}Private data · asking prices{% endif %}">{% if simulated %}Simulated<span> prices</span>{% else %}Private<span> data</span>{% endif %}<b id="edition"></b></span>
+    <button id="exportOpen" aria-label="Export results">{{icon("down")}}<span>Export</span></button>
+  </div>
+</header>
+<main id="main" tabindex="-1" inert>
+<section class="page explore" id="explore" aria-label="Map workspace">
+  <div id="mapStage">
+    <h1 class="sr">Karabük Province parcel map and price explorer</h1>
+    <div class="map-tools">
+      <div class="layer-toggle" role="group" aria-label="Analysis layer">
+        <button data-layer="unit" aria-pressed="true" title="Estimated unit price in TL per square metre">Value</button>
+        <button data-layer="index" aria-pressed="false" title="Index relative to the province median">Index</button>
+        <button data-layer="support" aria-pressed="false" title="Check support for the estimated surface">Coverage</button>
+        <button data-layer="lisa" aria-pressed="false" title="Local indicators of spatial association">LISA</button>
+      </div>
+       <div class="modes" role="group" aria-label="Map dimensions">
+        <button id="flat" aria-label="2D map" aria-pressed="true">2D</button><button id="oblique" aria-label="3D terrain" aria-pressed="false">3D</button>
+      </div>
+      <button id="compare" aria-label="Compare map with satellite or terrain" title="Compare with satellite or relief" aria-pressed="false" aria-controls="curtain">{{icon("split")}}<span>Compare</span></button>
+      <button id="moreLayers" class="map-option" aria-label="Layers" aria-expanded="false" aria-controls="layerMenu" title="Reference layers and map overlays">{{icon("layers")}}<span>Layers</span>{{icon("chevron")}}</button>
+      <div id="layerMenu" class="menu" hidden>
+        <div class="section-title"><h2>Map layers</h2><button class="plain" id="closeLayers" aria-label="Close layers">{{icon("x")}}</button></div>
+        <strong class="eyebrow">Reference maps</strong>
+        <button data-layer="satellite" aria-pressed="false">{{icon("image")}}<span>Sentinel-2 <small>9 Sep 2026 · 10 m close view</small></span>{{icon("arr")}}</button>
+        <button data-layer="terrain" aria-pressed="false">{{icon("terrain")}}<span>Elevation &amp; relief <small>GLO-30 DSM · metres</small></span>{{icon("arr")}}</button>
+        <div class="tint-block">
+          <label for="tint">Value overlay <output id="tintLabel" for="tint">Auto</output></label>
+          <div><input type="range" id="tint" min="0" max="100" step="1" value="100" aria-label="Value or coverage opacity in percent"><button id="autoTint" aria-pressed="true" class="plain">Auto</button></div>
+        </div>
+        <strong class="eyebrow">Overlays</strong>
+        <label class="plan-only"><input id="streetMap" type="checkbox" checked> Street detail on zoom</label>
+        <label class="plan-only"><input id="footprints" type="checkbox" checked> Detected buildings at z15+</label>
+        <label><input id="roads" type="checkbox"> Main roads &amp; waterways</label>
+        <label><input id="places" type="checkbox" checked> Place names</label>
+        <label><input id="allPoints" type="checkbox"> All matching points</label>
+        <label><input id="showPins" type="checkbox" checked> Ranked symbols</label>
+        <label><input id="lines" type="checkbox" checked> Coordinate grid</label>
+        <small id="layerNote">Numbers follow the current sort order.</small>
+      </div>
+    </div>
+    <div id="mapCanvas">
+      <div id="terrainView" hidden>
+        <canvas id="scene" tabindex="0" role="region" aria-label="3D surface. Drag to pan, Shift-drag to orbit. Arrows pan, Q or E rotate, W or S change tilt, plus and minus zoom. Enter inspects the centre."></canvas>
+        <div id="sceneLabels"></div>
+        <div id="sceneInfo"><span id="surfaceScale"></span><span id="surfaceCaption">GLO-30 · surface heights</span></div>
+      </div>
+      <div id="terrainTools" hidden>
+        <button id="rotateL" aria-label="Rotate left" title="Rotate left (Q)">{{icon("turn")}}</button>
+        <button id="azimuth" aria-label="Reset bearing to grid north" title="Reset grid north"><b>0°</b></button>
+        <button id="rotateR" aria-label="Rotate right" title="Rotate right (E)">{{icon("turn")}}</button>
+        <label for="tilt">Tilt <output id="pitch" for="tilt"></output></label>
+        <input id="tilt" type="range" min="0" max="68" value="48" aria-label="Tilt in degrees from vertical">
+        <select id="vertical" aria-label="Vertical exaggeration" title="Vertical exaggeration"><option value="1">1× height</option><option value="2.5" selected>2.5× height</option><option value="4">4× height</option></select>
+      </div>
+      <div id="zoomKey" hidden><b id="level"></b><span id="basis"></span></div>
+      <button id="retryDetail" hidden>Retry map detail</button>
+      <div id="map" role="region" aria-label="Karabük map. Pan with arrow keys. Use plus and minus to zoom. Select a number, or enter coordinates in Price check."></div>
+      <svg id="graticule" aria-hidden="true"></svg>
+      <div id="locator" hidden>
+        <span class="eyebrow">Study area</span>
+        <b>Karabük</b>
+        <svg viewBox="0 0 170 72" role="img" aria-label="Location of Karabük Province in northern Türkiye"></svg>
+        <span>Türkiye</span>
+      </div>
+      <div id="curtain" hidden>
+        <div id="splitBar">
+          <div id="handle" tabindex="0" role="slider" aria-label="Width of the left map" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50" aria-orientation="horizontal">{{icon("swap")}}</div>
+        </div>
+        <div id="splitNames"><span id="leftName"></span><span id="rightName"></span></div>
+      </div>
+      <div class="map-actions">
+        <svg class="north" viewBox="0 0 40 60" role="img" aria-label="True north"><path fill="currentColor" d="M20 17 7 55l13-10z"/><path stroke="currentColor" stroke-width="1.8" fill="#fff" d="M20 19v26l12 9z"/><text x="20" y="12" text-anchor="middle">N</text></svg>
+        <div><button id="locate" aria-label="Go to place or listing" title="Go to place, coordinates or listing">{{icon("search")}}</button><button id="plus" aria-label="Zoom in" title="Zoom in">{{icon("plus")}}</button><button id="minus" aria-label="Zoom out" title="Zoom out">{{icon("minus")}}</button><button id="fit" aria-label="Show entire province" title="Show entire province">{{icon("center")}}</button><button id="dragToggle" aria-label="One-finger map panning" title="One-finger map panning" aria-pressed="false" hidden>{{icon("hand")}}</button></div>
+      </div>
+      <div id="mapSource"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · ODbL <span> / Contains modified Copernicus Sentinel data 2026</span></div>
+      <div id="mapStatus" hidden role="status"></div>
+      <div id="mapLoading" role="status">Preparing local map…</div>
+      <div id="mapFailure" role="alert" hidden><span id="layerError"></span><button class="secondary" id="retry">Retry layer</button></div>
+    </div>
+    <div id="legend" class="legend" aria-live="polite" aria-atomic="true"></div>
+    <div id="statusBar">
+      <span id="coordinates" class="mono" title="WGS84 latitude and longitude"></span>
+      <button id="coverageLink" hidden title="Show coverage checks across the full grid"></button>
+      <span id="inspection">Select a point for a price check</span>
+      <button id="sources">{{icon("info")}}<span>Sources<span> &amp; methods</span></span></button>
+    </div>
+  </div>
+  <aside class="side" aria-label="Parcel workspace">
+    <div class="tabs" role="group" aria-label="Parcel tools">
+      <button data-tab="listings" aria-pressed="true">{{icon("search")}}Listings</button>
+      <button data-tab="check" aria-pressed="false">{{icon("target")}}Price check</button>
+    </div>
+    <div id="sideScroll" tabindex="0" role="region" aria-label="Filters and results">
+      <section id="listings">
+        <div class="filter-head">
+          <h2 id="filtersTitle">Search filters</h2>
+          <button class="plain" id="toggleFilters" aria-expanded="false" aria-controls="filters">{{icon("filter")}}<span>Filters</span>{{icon("chevron")}}</button>
+          <span class="eyebrow" id="marketMeta"></span>
+          <button class="plain" id="clear">{{icon("reset")}}Reset</button>
+        </div>
+        <form id="filters" class="fields" aria-label="Filter listings">
+          <label>Max budget · TL<input name="budget" id="budget" type="number" placeholder="No limit" min="1" step="any"></label>
+          <label>Zoning · İmar<select id="zone" name="zone"><option value="">All types</option></select></label>
+          <div class="span2 area-range"><label>Min area · m²<input id="minArea" type="number" min="0" placeholder="0" step="any"></label>
+          <label>Max area · m²<input id="maxArea" type="number" min="1" placeholder="Any size" step="any"></label>
+          <label>Value index<select id="valueClass"><option value="all">All</option><option value="low">Below 90</option><option value="middle">90 to &lt;115</option><option value="high">115 or more</option></select></label></div>
+        </form>
+        <div class="result-bar"><strong id="resultCount" aria-live="polite"></strong><label class="sort">{{icon("align")}}<select id="sort" aria-label="Sort listings"><option value="score">Buyer score</option><option value="discount">Largest discount</option><option value="low">Lowest price</option><option value="area">Largest area</option></select></label></div>
+        <div class="row-guide" id="rowGuide"><span>Rank</span><span>Ask &amp; parcel</span><span>vs held-out value</span></div>
+        <div id="results"></div>
+        <button class="secondary full" id="loadMore">Show more results</button>
+        <details class="ranking" id="ranking"><summary>How are results ranked?</summary>
+        <p>Budget, area, zoning and value class are hard filters. The default score gives 55% to a lower asking price relative to the held-out estimate, 30% to main-road proximity and 15% to gentler slopes. These are illustrative buyer preferences.</p>
+        <p>Value class uses the active grid median as 100. With all zoning types visible, the grid assumes Konut. Select a zone to rebuild that reference.</p>
+        </details>
+      </section>
+      <section id="check" hidden>
+        <div class="section-title"><div><span class="eyebrow" id="selectionTag">Custom location</span><h2 tabindex="-1" id="checkTitle">Price check</h2></div><button class="plain" id="mapReturn">{{icon("updir")}}Map</button><button class="plain" id="backList">{{icon("back")}}List</button></div>
+        <div id="listingCard" hidden></div>
+        <p class="muted" id="checkHelp">Choose a point on the map or enter a location. The form starts at Karabük centre.</p>
+        <div id="siteReadout" hidden></div>
+        <form id="quote">
+          <div class="fields">
+            <label>Latitude<input required id="lat" type="number" step="any" min="-90" max="90" value="41.196"></label>
+            <label>Longitude<input required id="lon" type="number" step="any" min="-180" max="180" value="32.623"></label>
+            <label>Area · m²<input required id="area" type="number" step="any" min="1" max="10000000" value="500"></label>
+            <label>Zoning · İmar<select id="qZone" required></select></label>
+            <label class="span2">Asking price · TL <small>optional</small><input id="ask" type="number" step="any" min="1" max="1000000000000" placeholder="Enter total asking price"></label>
+            <label>Emsal · floor area ratio<input required type="number" min="0" max="20" step="any" value="1" id="emsal"></label>
+            <label>Gabari · height in m<input required type="number" min="0" max="1000" step="any" value="9.5" id="gabari"></label>
+            <label class="span2">Tapu · title deed<select id="deed"></select></label>
+          </div>
+          <button class="strong full" type="submit">Estimate value {{icon("arr")}}</button>
+          <p id="checkError" class="error" role="alert" hidden></p>
+        </form>
+        <div tabindex="-1" id="quoteOutput" aria-live="polite" hidden></div>
+        <div id="scenarioPanel" hidden>
+          <h2>Change the building allowance</h2>
+          <p class="muted">Emsal is the permitted floor area divided by parcel area. On 500 m², a ratio of 1.5 means 750 m² of floor area.</p>
+          <form id="scenario"><label>New emsal<input id="newEmsal" required type="number" min="0" max="20" step="any" value="1.5"></label><button class="secondary" type="submit">{{icon("swap")}}Compare</button></form>
+          <div id="scenarioResult" tabindex="-1" aria-live="polite"></div>
+          <div id="effectPanel"></div>
+          <button class="secondary full" id="downloadQuote">{{icon("down")}}Download this estimate</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+</section>
+<section id="evidence" class="page report-page" hidden aria-label="Model evidence">
+  <div class="report-inner"><div class="section-title"><div><span class="eyebrow">Model evidence &nbsp;/&nbsp; Spatial validation</span><h1>How well does the model travel?</h1></div><button class="secondary" data-action="coverage">See coverage {{icon("arr")}}</button></div>
+    <div id="reportContent"></div>
+  </div>
+</section>
+<section id="update" class="page report-page" hidden aria-label="Data lab">
+  <div class="report-inner">
+    <div class="section-title"><div><span class="eyebrow">Data lab &nbsp;/&nbsp; Local processing</span><h1>Update the valuation</h1></div><span class="mono" id="updateVersion"></span></div>
+    <p class="lead">{% if simulated %}This workspace is for simulated records only. Use the private collection workflow for real ads. {% endif %}Changes stay in this browser session for up to two inactive hours or until the server stops. Download any results you need to keep.</p>
+    <div class="lab">
+      <section><h2>1. Prepare the input</h2>
+        <form id="upload">
+          <label>Dataset<select id="kind"><option value="labels">New listings with prices</option><option value="features">Feature corrections at existing points</option></select></label>
+          <p class="muted" id="formatHelp"></p><details id="schema"><summary>Check the format</summary><div id="schemaDetails"></div></details>
+          <div class="links" id="templates"></div>
+          <label id="drop"><span>{{icon("up")}}Select a CSV or GeoJSON file</span><input type="file" id="file" name="file" accept=".csv,.geojson" required></label>
+          <button class="strong" type="submit" id="validate">Validate file {{icon("arr")}}</button>
+          <div id="fileError" class="error" role="alert" hidden></div>
+        </form>
+      </section>
+      <section><h2>2. Validate and retrain</h2>
+        <div id="labBaseline"></div>
+        <p id="pendingStatus" role="status">Waiting for a file. The current model stays active while the new version is tested.</p>
+        <progress id="trainProgress" hidden aria-label="Retraining"></progress>
+        <div class="links"><button class="strong" id="train" disabled>Train new version</button><button class="secondary" id="resetVersion">Restore baseline</button></div>
+        <div id="changes"></div>
+      </section>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="academic">
+  <div><strong>{{title}}</strong><span>CME434 Geographic Information Systems &nbsp;·&nbsp; Karabük University</span></div>
+  <div><strong>{{student}}</strong><span>Supervisor: {{supervisor}}</span></div>
+  <div class="disclaimer">{{icon("info")}}<span>{% if simulated %}Simulation. {% endif %}Guidance only. This is not an official appraisal by a licensed valuation expert.</span></div>
+</footer>
+<dialog id="methods" aria-labelledby="methodsTitle">
+  <div class="section-title dialog-head">
+    <div><span class="eyebrow">Karabük &nbsp; / &nbsp; Map notes</span><h2 id="methodsTitle">Sources &amp; methods</h2></div>
+    <button id="methodsClose" class="plain" aria-label="Close map notes">{{icon("x")}}</button>
+  </div>
+  <div class="method-content" tabindex="0" role="region" aria-label="Map documentation">
+    <div id="methodData"></div>
+    <h3>Where the layers come from</h3>
+    <dl class="source-list" id="lineage"></dl>
+    <h3>Reading this sheet</h3>
+    <p>The grid uses WGS84 / UTM zone 36N (EPSG:32636). Coordinates around the map use WGS84 degrees. The 2D screen uses Web Mercator (EPSG:3857). The scale is local to the middle latitude of the view.</p>
+    <p>The numbered symbols follow the results list. A leader line connects each displaced number to its sample location. The interface has no cadastral lot boundaries. Land-use labels and building limits are model assumptions.</p>
+    <p>Shaded relief changes the brightness of colours. Read exact cell values in the inspector. Some boundary fragments have no grid centre. At close range the dashed grid outlines 160 m cells. Shading fades automatically or follows the opacity slider. The street map uses local geographic data and 30 m surface relief. Outside its extent, map context is limited.</p>
+    <button class="strong" id="openEvidence">Review spatial validation {{icon("arr")}}</button>
+  </div>
+</dialog>
+<dialog id="jump" aria-labelledby="jumpTitle">
+  <div class="section-title"><h2 id="jumpTitle">Go to a location</h2><button class="plain" id="closeJump" aria-label="Close location search">{{icon("x")}}</button></div>
+  <label for="placeQuery">Town, listing ID or latitude, longitude</label>
+  <input autofocus type="search" id="placeQuery" autocomplete="off" placeholder="Karabük, S0262 or 41.1955, 32.6231">
+  <div id="jumpResults"></div>
+</dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle"><div class="section-title"><h2 id="exportTitle">Download results</h2><button class="plain" aria-label="Close" id="exportClose">{{icon("x")}}</button></div><p class="muted" id="exportNote"></p>
+<a class="export-link" id="dlPoints" href="/api/export/points" download>All parcel estimates <span>CSV {{icon("down")}}</span></a>
+<a class="export-link" id="dlGrid" href="/api/export/grid" download>Value, index &amp; coverage <span>GeoTIFF {{icon("down")}}</span></a>
+<a class="export-link" href="/api/export/model" download>Metrics &amp; provenance <span>JSON {{icon("down")}}</span></a>
+</dialog>
+<dialog id="resetDialog" aria-labelledby="resetTitle"><h2 id="resetTitle">Restore the original version?</h2><p>This clears only your session updates. Download your results first.</p><div class="links"><button class="secondary" id="cancelReset">Cancel</button><button class="strong" id="confirmReset">Restore original</button></div></dialog>
+<div id="fatal" role="alert" hidden><span id="failureText"></span><button class="strong" id="reload">Reload workspace</button></div>
+</body></html>

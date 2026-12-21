@@ -1,0 +1,71 @@
+{
+  "projection": "EPSG:32636",
+  "pitch_m": 30,
+  "extent_wsen": [
+    421000,
+    4512000,
+    517000,
+    4608000
+  ],
+  "sources": {
+    "Copernicus_DSM_COG_10_N41_00_E033_00_DEM": {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E033_00_DEM/Copernicus_DSM_COG_10_N41_00_E033_00_DEM.tif",
+      "crs": "EPSG:4326",
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "source_shape": [
+        3600,
+        3600
+      ],
+      "sha256_of_read_window": "a85b30605cd3bd0590c93c980cbfa61716e7991500dd1df3b069efa1fdefffa6"
+    },
+    "Copernicus_DSM_COG_10_N41_00_E032_00_DEM": {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E032_00_DEM/Copernicus_DSM_COG_10_N41_00_E032_00_DEM.tif",
+      "crs": "EPSG:4326",
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "source_shape": [
+        3600,
+        3600
+      ],
+      "sha256_of_read_window": "9ba5c39e9a44ee57c2e4076a997789e28010a93707d98b44a59da467aa258516"
+    },
+    "Copernicus_DSM_COG_10_N40_00_E033_00_DEM": {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N40_00_E033_00_DEM/Copernicus_DSM_COG_10_N40_00_E033_00_DEM.tif",
+      "crs": "EPSG:4326",
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "source_shape": [
+        3600,
+        3600
+      ],
+      "sha256_of_read_window": "3f212699730423dee6e8f83b2cd037caab21cefd2efa7de6de719acf74efd92f"
+    },
+    "Copernicus_DSM_COG_10_N40_00_E032_00_DEM": {
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N40_00_E032_00_DEM/Copernicus_DSM_COG_10_N40_00_E032_00_DEM.tif",
+      "crs": "EPSG:4326",
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "source_shape": [
+        3600,
+        3600
+      ],
+      "sha256_of_read_window": "369bfc19992556f4a2b47bdbfca3686e4e907a3042d1fbfef74bfaf278575c88"
+    }
+  },
+  "inside": 4483872,
+  "uncovered_inside": 0,
+  "uncovered_all": 0,
+  "extent_n": 3200,
+  "min_m": 74.7,
+  "max_m": 1997.9,
+  "bytes": 17635747
+}

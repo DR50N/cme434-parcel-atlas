@@ -1,0 +1,80 @@
+{
+  "projection": "EPSG:32636",
+  "pitch_m": 10,
+  "extent_wsen": [
+    421000,
+    4512000,
+    517000,
+    4608000
+  ],
+  "sources": {
+    "S2A_36TWM_20260909_1_L2A": {
+      "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/T/WM/2026/9/S2A_36TWM_20260909_1_L2A/TCI.tif",
+      "crs": "EPSG:32636",
+      "res": [
+        10.0,
+        10.0
+      ],
+      "source_shape": [
+        10980,
+        10980
+      ],
+      "sha256_of_read_window": "46002325b382da9b94196368d87f83fdb0add32a85fe37e47523e40d2c7a0509"
+    },
+    "S2A_36TVM_20260909_0_L2A": {
+      "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/T/VM/2026/9/S2A_36TVM_20260909_0_L2A/TCI.tif",
+      "crs": "EPSG:32636",
+      "res": [
+        10.0,
+        10.0
+      ],
+      "source_shape": [
+        10980,
+        10980
+      ],
+      "sha256_of_read_window": "ec22a8e618c0820b32318e3ffc88208766979c1a6e707a3371db4053f0bb3f53"
+    },
+    "S2A_36TWL_20260909_1_L2A": {
+      "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/T/WL/2026/9/S2A_36TWL_20260909_1_L2A/TCI.tif",
+      "crs": "EPSG:32636",
+      "res": [
+        10.0,
+        10.0
+      ],
+      "source_shape": [
+        10980,
+        10980
+      ],
+      "sha256_of_read_window": "780b9a7f62406b381d6c4eef973fb64ba67ea30294dfdf7d5ee8e745e5da3cf9"
+    },
+    "S2A_36TVL_20260909_0_L2A": {
+      "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/36/T/VL/2026/9/S2A_36TVL_20260909_0_L2A/TCI.tif",
+      "crs": "EPSG:32636",
+      "res": [
+        10.0,
+        10.0
+      ],
+      "source_shape": [
+        10980,
+        10980
+      ],
+      "sha256_of_read_window": "2926f9b18a1b623838e4595ba08dce72f878b8f6b85c67e935076fe69ae8a566"
+    }
+  },
+  "black_pixels_checked": 7,
+  "black_inside": 3,
+  "scl_at_black_pixels": [
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    2
+  ],
+  "inside": 40355070,
+  "uncovered_inside": 0,
+  "uncovered_all": 0,
+  "extent_n": 9600,
+  "bytes": 49542829
+}

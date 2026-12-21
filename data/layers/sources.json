@@ -1,0 +1,50 @@
+{
+  "osm_date": "2026-12-20T21:51:51Z",
+  "osm_features": {
+    "road": 5374,
+    "transit": 197,
+    "river": 155,
+    "school": 133,
+    "park": 92,
+    "town": 24,
+    "hospital": 18,
+    "university": 7
+  },
+  "towns": [
+    "Karabük",
+    "Safranbolu",
+    "Yenice",
+    "Eflani",
+    "Ovacık",
+    "Eskipazar"
+  ],
+  "access_bbox_swne": [
+    40.68,
+    31.93,
+    41.74,
+    33.52
+  ],
+  "area_km2": 4035.5079887154134,
+  "optical_valid_fraction": 1.0,
+  "dem_nearest_filled_cells": 0,
+  "inside_80m_cells": 630522,
+  "crs": 32636,
+  "spectral_date": "2026-09-09",
+  "sentinel_source": "Element 84 AWS COG",
+  "worldcover_year": 2021,
+  "stack": "cog",
+  "inputs": {
+    "province.geojson": "5235bc8d5d1c423a0833951507b770d8416117765f1f1fbb6e3f0a932d7374b1",
+    "s2/sentinel_20260909.tif": "c3d909e1a8c71542e0a4559cb82ca001e92dc1a6cae90dcb31053df9fc6fb2ab",
+    "access.json": "fb6d08eb46cf94fba64af11f635d02455c1a17866cafa4bb182a9e56491488b3",
+    "cover_2021.tif": "4ff120da564562ef6bb540abe6a2d375fee69d78ba22d3ee632d211ea7841a89",
+    "natural.zip": "5fed433373581fa648920435f937d95f2d3c0200e067409c6478dcdf1b853139",
+    "surface.tif": "008bbf620faf222c8b187fcea6aa13959b8cffac7f16095cf09023310dd28829"
+  },
+  "boundary": "OSM relation 223455, Geofabrik Türkiye 2026-12-19, ODbL 1.0",
+  "elevation": "Copernicus GLO-30 DSM, EGM2008, bilinear to 80 m",
+  "origin": [
+    423360,
+    4604160
+  ]
+}
