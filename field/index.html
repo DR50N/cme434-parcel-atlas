@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parcel Atlas · Karabük</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><header><strong>Parcel Atlas</strong><span>Karabük, Türkiye</span><a href="https://github.com/DR50N/cme434-parcel-atlas">Source ↗</a></header>
+<main><section><div class="row"><h1>Land price index</h1><div class="tabs"><button id="price" aria-pressed="true">Index</button><button id="support" aria-pressed="false">Coverage</button></div></div>
+<p id="legend">Loading the public grid…</p><canvas id="map" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
+<div class="row"><small>UTM 36N · 160 m cells</small><button id="reset">Reset view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
+<p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small></section>
+<aside><small class="tag">R05 &nbsp; / &nbsp; FIELD MODEL</small><h2>Check an asking price</h2>
+<p>Select the map or enter coordinates. Estimates use the nearest grid centre for a single-title parcel.</p>
+<form id="form" autocomplete="off">
+<label>Latitude<input name="lat" type="number" step="any" min="40" max="42" required value="41.19554"></label>
+<label>Longitude<input name="lon" type="number" step="any" min="31" max="34" required value="32.623115"></label>
+<label>Area · m²<input type="number" name="area" min="1" max="1000000" step="any" value="500" required></label>
+<label>Zoning<select name="zone"><option>Konut</option><option>Tarla</option><option>Diğer</option></select></label>
+<label>Floor ratio · Emsal<input type="number" name="emsal" min="0" max="10" step="any" value="1" required></label>
+<label>Height · m<input type="number" name="height" min="0" max="100" step="any" value="9.5" required></label>
+<label class="wide">Total asking price · TL, optional<input type="number" name="ask" min="1" max="1000000000000" step="any" placeholder="Enter total asking price"></label>
+<details class="wide"><summary>Scenario distances</summary><p>Enter a hypothetical distance in metres. Leave blank to keep the original value.</p><label>Park<input name="park" type="number" min="0" max="100000" step="any"></label><label>Transit<input name="transit" type="number" min="0" max="100000" step="any"></label></details>
+<button class="wide primary">Estimate price</button></form>
+<div id="answer" aria-live="polite"></div><button id="save" hidden>Download estimate</button>
+</aside></main>
+<article><h2>How to read the estimate</h2><p>Log Ridge was fitted on 184 screened asking prices in December 2026. Nested spatial validation on the original study layers gave R² 0.770 and RMSE 2,029 TL/m². Those scores describe the private study. With open geographic inputs, the median absolute change across shared grid centres was 5.1% for the reference profile. A change in access is a hypothetical comparison, not a causal effect.</p>
+<p>Only zoning groups with at least 40 examples are available. “Fair” means within ±15% of the model estimate. The app processes your query without storing it. No original listing records are published. Use approximate locations only.</p>
+<b>Guidance only. This is not an official appraisal by a licensed valuation expert.</b></article>
+<footer>A GIS and ML-Based Land Parcel Valuation System for Decision Support<br>Osamah Abdullah Omar Al Kubati · Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab<br>CME434 Geographic Information Systems · Karabük University</footer></body></html>

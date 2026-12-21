@@ -1,0 +1,122 @@
+"""Small stateless WSGI service. No training rows, database, cookies or remote APIs."""
+import csv,hashlib,io,json,math,os
+from pathlib import Path
+from urllib.parse import parse_qs
+import numpy as np
+from PIL import Image
+from pyproj import Transformer
+from waitress import serve
+
+HERE=Path(__file__).resolve().parent
+LAY=HERE.parent/'data/layers'
+M=json.loads((HERE/'ridge.json').read_text('utf-8'))
+W=M['weights']
+path=LAY/'grid_features.npz'
+if hashlib.sha256(path.read_bytes()).hexdigest()!=M['sha256']:
+    raise RuntimeError('Public feature grid checksum mismatch')
+with np.load(path,allow_pickle=False) as z:
+    a=z['features'].astype(np.float32)
+    names=z['columns'].tolist()
+    step=int(z['step'])
+x,y=a[:,0],a[:,1]
+xmin,ymax=float(x.min()),float(y.max())
+cc=((x-xmin)/step).astype(int)
+rr=((ymax-y)/step).astype(int)
+height,width=int(rr.max()+1),int(cc.max()+1)
+lookup=np.full((height,width),-1,dtype=np.int32)
+lookup[rr,cc]=np.arange(len(x))
+to_xy=Transformer.from_crs(4326,32636,always_xy=True)
+to_ll=Transformer.from_crs(32636,4326,always_xy=True)
+def tr(k,v):
+    return np.log1p(v) if k in M['log1p'] else v
+base=np.full(len(x),M['bias'])
+for j,k in enumerate(names[2:-1],2):
+    base+=W[k]*tr(k,a[:,j].astype(float))
+if len(x)!=157631 or not np.isfinite(base).all() or step!=160:raise RuntimeError('Invalid grid')
+dense=np.zeros(len(x),bool)
+for u,v in M['supported_blocks']:
+    dense|=((x//10000==u)&(y//10000==v))
+safe=dense&(a[:,-1]==0)&(a[:,names.index('water_share')]<=.5)
+towns=[]
+for town in json.loads((LAY/'towns.geojson').read_text('utf8'))['features']:
+    u,v=to_xy.transform(*town['geometry']['coordinates'])
+    towns.append([town['properties']['place'],(u-xmin)/step+.5,(ymax-v)/step+.5])
+def attr(zone='Konut',area=500,emsal=1,gabari=9.5):
+    return (W[zone]+W['area_m2']*math.log1p(float(np.float32(area)))+
+            W['emsal']*float(np.float32(emsal))+W['gabari_m']*float(np.float32(gabari)))
+def amount(v):return np.maximum(1,np.expm1(v))
+rates=amount(base+attr())
+med=float(np.median(rates))
+indices=rates*100/med
+palette=['#183f63','#247f92','#7db9ad','#efe1b4','#e59657','#ac412c']
+def png(colors,classes):
+    rgba=np.zeros((height,width,4),np.uint8)
+    rgba[rr,cc,:3]=np.array([list(bytes.fromhex(s[1:])) for s in colors],dtype=np.uint8)[classes]
+    rgba[rr,cc,3]=255
+    b=io.BytesIO()
+    Image.fromarray(rgba).save(b,'PNG')
+    return b.getvalue()
+meta=dict(version='R05',model='Log Ridge',n=184,cells=len(x),step=step,width=width,height=height,
+          median=med,towns=towns,zones=M['zones'],support_pct=round(float(safe.mean()*100),1),palette=palette)
+files={'/':('text/html; charset=utf-8',(HERE/'index.html').read_bytes()),
+       '/app.js':('text/javascript; charset=utf-8',(HERE/'app.js').read_bytes()),
+       '/style.css':('text/css; charset=utf-8',(HERE/'style.css').read_bytes()),
+       '/health':('application/json',json.dumps(dict(ok=True,mode='field-public',**meta)).encode()),
+       '/index.png':('image/png',png(palette,np.digitize(indices,[40,70,100,150,250]))),
+       '/support.png':('image/png',png(['#c5cfcd','#087967'],safe.astype(int)))}
+def number(d,k,lo,hi):
+    n=d[k]
+    if isinstance(n,bool) or not isinstance(n,(int,float)) or not lo<=n<=hi:raise ValueError(k)
+    return n
+def quote(d):
+    if not isinstance(d,dict) or set(d)-{'col','row','lon','lat','area','zone','emsal','height','ask','park','transit'}:raise ValueError()
+    if 'lon' in d:
+        u,v=to_xy.transform(number(d,'lon',31,34),number(d,'lat',40,42))
+        col,row=round((u-xmin)/step),round((ymax-v)/step)
+    else:
+        col,row=number(d,'col',0,width-1),number(d,'row',0,height-1)
+    if type(row)!=int or type(col)!=int or not (0<=row<height and 0<=col<width):raise ValueError()
+    i=int(lookup[row,col])
+    if i<0:raise ValueError()
+    zone=d['zone']
+    if zone not in M['zones']:raise ValueError()
+    area=number(d,'area',1,1000000)
+    e=number(d,'emsal',0,10)
+    h=number(d,'height',0,100)
+    log=base[i]+attr(zone,area,e,h)
+    rate=float(amount(log));total=area*rate
+    for key in ('park','transit'):
+        if key in d:
+            k=key+'_m'
+            log+=W[k]*(math.log1p(number(d,key,0,100000))-math.log1p(float(a[i,names.index(k)])))
+    gap=100*(number(d,'ask',1,1e12)/total-1) if 'ask' in d else None
+    lon,lat=to_ll.transform(float(x[i]),float(y[i]))
+    warnings=[]
+    if not safe[i]:warnings.append('Sparse 10 km block, water or terrain flag.')
+    if not (190<=area<=28517 and .05<=e<=3 and 3.5<=h<=30.5):warnings.append('Parcel inputs outside the fitted range.')
+    if rate>38650 or rate<59:warnings.append('Estimate outside the observed price range.')
+    return dict(row=row,col=col,lon=lon,lat=lat,unit=rate,total=total,index=float(indices[i]),
+                scenario=float(amount(log)),gap=gap,verdict=None if gap is None else
+                'Underpriced' if gap < -15.00000001 else 'Overpriced' if gap>15.00000001 else 'Fair',
+                warnings=warnings,park=float(a[i,names.index('park_m')]),transit=float(a[i,names.index('transit_m')]))
+def app(env,start):
+    p=env['PATH_INFO'];method=env['REQUEST_METHOD']
+    status='200 OK';mime='application/json'
+    if method in ('GET','HEAD') and p in files:mime,b=files[p]
+    elif method=='POST' and p=='/quote':
+        try:
+            length=int(env.get('CONTENT_LENGTH') or 0)
+            if not 0<length<=4096 or env.get('CONTENT_TYPE','').split(';')[0]!='application/json':raise ValueError()
+            data=json.loads(env['wsgi.input'].read(length))
+            b=json.dumps(quote(data),allow_nan=False).encode()
+        except (ValueError,TypeError,KeyError,OverflowError,RecursionError,IndexError):
+            status='400 Bad Request';b=b'{"error":"Choose a cell inside the province and check the input limits."}'
+    else:status='404 Not Found';b=b'{}'
+    start(status,[('Content-Type',mime),('Content-Length',str(len(b))),('Cache-Control','no-store'),
+        ('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),
+        ('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")])
+    return [] if method=='HEAD' else [b]
+if __name__=='__main__':
+    serve(app,host='0.0.0.0' if os.environ.get('RENDER') else '127.0.0.1',port=int(os.environ.get('PORT','8462')),
+          threads=3,max_request_body_size=8192,expose_tracebacks=False)
+
