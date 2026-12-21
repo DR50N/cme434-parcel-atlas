@@ -64,11 +64,14 @@ class UpdateTests(unittest.TestCase):
         b,w=lab.solve(X,y)
         self.assertEqual(len(w),26)
         self.assertGreater(np.count_nonzero(abs(w-lab.prior)>1e-9),20)
-        # Independent least-squares solution including the regularization rows.
-        design=np.column_stack((np.ones(len(y)),(X-lab.reference)/lab.scale))
+        # Factorized old objective plus new rows, solved by QR/SVD.
+        m=lab.s.M['pooled']
+        design=np.column_stack((np.ones(len(y)),(X-m['center'])/m['scale']))
         rhs=np.log1p(y)-lab.s.M['bias']-X@lab.prior
-        delta=np.linalg.lstsq(np.vstack([design,np.sqrt(15)*np.eye(27)]),
-                              np.r_[rhs,np.zeros(27)],rcond=None)[0]
+        a=np.zeros((27,27))
+        a[0,0]=np.sqrt(lab.s.M['n'])
+        a[1:,1:]=np.linalg.cholesky(m['gram']).T
+        delta=np.linalg.lstsq(np.vstack([design,a]),np.r_[rhs,np.zeros(27)],rcond=None)[0]
         np.testing.assert_allclose(b+X@w,lab.s.M['bias']+X@lab.prior+design@delta)
         fit,_=lab.train({'listings':self.template('listings','csv')})
         np.testing.assert_allclose([lab.s.quote(r,fit)['unit'] for r in rows],
@@ -101,7 +104,7 @@ class UpdateTests(unittest.TestCase):
         np.testing.assert_array_equal(counts,mask(base,'price'))
         self.assertEqual(self.post({'band':'6'})[0],400)
         updated=lab.handle({'uploads':{'listings':self.template('listings','csv')}})
-        self.assertRegex(updated['version'],r'^R05\+1\.3\.0-[a-f0-9]{12}$')
+        self.assertRegex(updated['version'],r'^R06\+1\.4\.0-[a-f0-9]{12}$')
 
     def test_extra_geojson_metadata_rejected(self):
         for level in range(3):
@@ -109,3 +112,17 @@ class UpdateTests(unittest.TestCase):
             feature=doc['features'][0]
             [doc,feature,feature['geometry']][level]['extra']='unexpected'
             self.assertEqual(self.post({'uploads':{'listings':json.dumps(doc)}})[0],400)
+
+    def test_unseen_labels_do_not_train(self):
+        from .lab import encode
+        train=self.template('listings','csv')
+        base=lab.handle({'uploads':{'listings':train}})
+        for fmt in ['csv','geojson']:
+            held=encode(lab.browse[:6],fmt)
+            r=lab.handle({'uploads':{'listings':train,'evaluation':held}})
+            self.assertEqual(r['evaluation']['n'],6)
+            for k in ['version','median','price','index','items','cv','after']:
+                self.assertEqual(base[k],r[k])
+        for payload in [{'evaluation':held},{'evaluation':train,'listings':train},
+                        {'evaluation':held,'features':self.template('features','csv')}]:
+            self.assertEqual(self.post({'uploads':payload})[0],400)

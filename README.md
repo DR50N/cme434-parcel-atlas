@@ -1,6 +1,6 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
-**Parcel Atlas · Karabük Province, Türkiye · Field model and update lab 1.3.0**
+**Parcel Atlas · Karabük Province, Türkiye · Field model and update lab 1.4.0**
 
 CME434 Geographic Information Systems, Karabük University · Department of Computer Engineering
 
@@ -18,15 +18,17 @@ This DOI links all versions. Use the version-specific DOI on Zenodo when citing 
 
 [Open Parcel Atlas](https://cme434-parcel-atlas.onrender.com/) · [Run the field service locally](field/README.md)
 
-Choose a point in Karabük, enter a lot profile and compare an asking price with the R05 Log Ridge estimate. The model learned from 184 provisionally screened asking prices. The public baseline uses fixed coefficients and open geographic layers. It accepts three zoning categories and excludes private listings and parcel boundaries. Use hypothetical inputs. The hosting provider receives your request.
+Choose a point in Karabük, enter a lot profile and compare an asking price with the R06 Log Ridge estimate. The model learned from 184 provisionally screened asking prices. The public baseline uses fixed coefficients and open geographic layers. It accepts three zoning categories and excludes private listings and parcel boundaries. Use hypothetical inputs. The hosting provider receives your request.
 
 The public grid differs from the study grid. Private validation scores do not establish public map accuracy. Review the coverage warning before interpreting a result. This research tool does not provide official appraisals. The free service may take time to wake up.
 
 ## Try the public workflow
 
-1. Filter the 72 generated offers by zone, budget, size and price class. Select a marker or ranked row. The price map uses the chosen zone for a reference lot. Coverage describes geographic support for R05.
+1. Filter the 72 generated offers by zone, budget, size and price class. Select a marker or ranked row. The price map uses the chosen zone for a reference lot. Coverage describes geographic support for R06.
 2. Enter a hypothetical asking price and change park or transit distance. Export an estimate, the filtered offers or a map.
-3. Under Model updates, download the template files or try both templates. Review the new version, date, map and scores. Restore R05 when finished. The 36-case comparison uses generated observations. With labels in at least three 8 km blocks, a second comparison holds out entire blocks of uploaded examples. Use Grid to filter both prediction maps by TL/m² without changing the full-zone median. See [update methods](field/README.md#model-updates-and-privacy).
+3. Under Model updates, download the template files or try both templates. Review the new version, date, map and scores. Restore R06 when finished. The 36-case comparison uses generated observations. With labels in at least three 8 km blocks, a second comparison holds out entire blocks of uploaded examples. Use Grid to filter both prediction maps by TL/m² without changing the full-zone median. See [update methods](field/README.md#model-updates-and-privacy).
+
+Run `python -m field.reproduce` after installing `field/requirements.txt`. This checks the published map, recovers scores from aggregate error totals and runs a pooled update without private records. In the browser, use the listing, feature and evaluation templates together, then download the accuracy JSON. The evaluation file is excluded from fitting.
 
 [Reproduce the four-family study](docs/STUDY.md) · [Service setup and update method](field/README.md)
 

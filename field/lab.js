@@ -51,13 +51,18 @@ function ratesView(){
  $('legend').textContent='TL/m² · fixed price breaks across zones and versions. k = thousand.';paint();
 }
 function renderScores(r){
- const score=x=>'R² '+(x.r2===null?'undefined (constant rates)':x.r2.toFixed(3))+' · RMSE '+x.rmse.toFixed(4)+' TL/m²';
- $('scores').textContent='Synthetic benchmark · 36 examples\nR05 · 2026-12-21   '+score(r.before)
+ const score=x=>'R² '+(x.r2===null?'undefined (constant rates)':x.r2.toFixed(5))+' · RMSE '+x.rmse.toFixed(4)+' · MAE '+x.mae.toFixed(2)+' TL/m²';
+ $('scores').textContent='Synthetic benchmark · 36 examples\nR06 · 2026-12-21   '+score(r.before)
   +(r.training?'\n'+r.version+' · '+r.date+'   '+score(r.after)+' · '+r.training+' update labels':'');
+ if(r.evaluation){
+  const e=r.evaluation;
+  $('scores').textContent+='\nEvaluation only · '+e.n+' rows · '+e.blocks+' blocks'
+   +'\nR06 before   '+score(e.before)+'\nFinal fit   '+score(e.after);
+ }
  if(r.cv){
   const v=r.cv;
   $('scores').textContent+='\nUploaded examples · '+v.n+' rows · '+v.blocks+' spatial blocks · '+v.folds+' folds'
-   +'\nR05 before   '+score(v.before)+'\nRefitted on other blocks   '+score(v.after);
+   +'\nR06 before   '+score(v.before)+'\nRefitted on other blocks   '+score(v.after);
  }else if(r.training){
   $('scores').textContent+='\nUpload labels in at least three different 8 km blocks for spatial validation.';
  }
@@ -79,7 +84,7 @@ async function refresh(next){
   current=r;uploads=next;m.median=r.median;
   $('active').textContent=r.version+' · '+(r.training?'TEMPORARY UPDATE':'FIELD MODEL')+' · '+r.date;
   $('reference').textContent='Map · 500 m² '+r.zone+' · Emsal 1 · height 9.5 m · median '+fmt(r.median)+' TL/m². Grid filter affects both value maps only. Offer filters apply to dots. The lot form estimates a single site.';
-  $('status').textContent=r.training?'Update active for this tab. Restore R05 to discard it.':'R05 baseline active.';
+  $('status').textContent=r.training?'Update active for this tab. Restore R06 to discard it.':'R06 baseline active.';
   renderScores(r);filter();unpick();
   if(mode==='rates')ratesView();else show(false);
   await quote();
@@ -97,15 +102,16 @@ $('band').onchange=$('zone').onchange=()=>refresh(uploads);
 $('clearFilters').onclick=()=>{for(const k of [...filterKeys,'band'])$(k).value='';refresh(uploads)};
 $('rates').onclick=ratesView;
 $('restore').onclick=()=>{
- for(const k of [...filterKeys,'band','listings','features'])$(k).value='';
+ for(const k of [...filterKeys,'band','listings','features','evaluation'])$(k).value='';
  form.reset();reset();show(false);refresh({});
 };
 async function upload(demo){
  try{
   const next={};
-  for(const k of ['listings','features']){
+  for(const k of ['listings','features','evaluation']){
    const f=$(k).files[0];
    if(demo){
+    if(k==='evaluation')continue;
     const response=await fetch('/'+k+(k==='features'?'.geojson':'.csv'));
     if(!response.ok)throw new Error('Template unavailable.');
     next[k]=await response.text();
@@ -133,6 +139,13 @@ async function upload(demo){
 }
 $('demo').onclick=()=>upload(true);
 $('train').onclick=()=>upload(false);
+$('metrics').onclick=()=>{
+ if(!current)return;
+ const {version,date,zone,training,before,after,cv,evaluation}=current;
+ const report={version,date,zone,original:184,training,syntheticBenchmark:{before,after},uploadBlockCV:cv,evaluation};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+ saveFile(url,'Atlas-validation.json');setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 function saveFile(href,name){
  const a=document.createElement('a');a.download=name;a.href=href;a.click();
 }

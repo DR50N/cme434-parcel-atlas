@@ -7,7 +7,7 @@
       "affiliation": "Karabük University"
     }
   ],
-  "description": "<p>Parcel Atlas 1.3.0 uses an R05 Log Ridge model trained on 184 screened asking prices in Karabük. The public service combines open geography with synthetic offers, location and price comparisons, scenario testing, temporary Log Ridge refits, spatial validation of uploads, grid price filters and exports. The offline research workflow compares four models using spatial cross-validation. Private listings are excluded.</p><p>Live application at https://cme434-parcel-atlas.onrender.com/</p><p>CME434 Geographic Information Systems, Karabük University</p><p>Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab</p><p>The MIT licence covers original code only. Geographic data, fonts and bundled software retain their source-specific licences. AI assistance supported development, documentation and testing.</p>",
+  "description": "<p>Parcel Atlas 1.4.0 uses an R06 Log Ridge model trained on 184 screened asking prices in Karabük. The public service combines open geography with synthetic offers, location and price comparisons, scenario testing, pooled Log Ridge refits, separate evaluation labels and spatial validation of uploads, grid price filters and exports. The offline research workflow compares four models using spatial cross-validation. Private listings are excluded.</p><p>Live application at https://cme434-parcel-atlas.onrender.com/</p><p>CME434 Geographic Information Systems, Karabük University</p><p>Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab</p><p>The MIT licence covers original code only. Geographic data, fonts and bundled software retain their source-specific licences. AI assistance supported development, documentation and testing.</p>",
   "keywords": [
     "GIS",
     "spatial regression",
@@ -18,5 +18,5 @@
   "language": "eng",
   "license": "mit",
   "access_right": "open",
-  "version": "1.3.0"
+  "version": "1.4.0"
 }

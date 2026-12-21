@@ -54,7 +54,7 @@ async function quote(cell){
   if(r.verdict)answer.append('\n'+r.verdict+' · '+r.gap.toFixed(1)+'% against estimate');
   if('park' in data||'transit' in data)answer.append('\nScenario: '+fmt(r.scenario)+' TL/m² ('+((r.scenario/r.unit-1)*100).toFixed(1)+'%)');
   for(const s of r.warnings){const e=document.createElement('em');e.textContent=s;answer.append(e)}
-  exportData={model:current?.version||'R05',layers:'public 160 m',inputs:data,estimate:r,notice:'Research guidance only. This is not an appraisal.'};
+  exportData={model:current?.version||'R06',layers:'public 160 m',inputs:data,estimate:r,notice:'Research guidance only. This is not an appraisal.'};
   $('save').hidden=false;paint()
  }catch(e){if(seq===version)answer.textContent=e.message||'Estimate unavailable. Please try again.'}
 }

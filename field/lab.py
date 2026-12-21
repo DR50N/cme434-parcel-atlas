@@ -8,6 +8,7 @@ import math
 from datetime import datetime, timezone
 
 import numpy as np
+from .pooled import update
 
 LABEL = ('lon','lat','area','zone','emsal','height','ask')
 FEATURE = ('lon','lat','park','transit')
@@ -85,19 +86,25 @@ class Lab:
                      zone=s.M['zones'][j%3],emsal=[.5,1,1.5][j%3],height=9.5)
             row['ask']=round(s.quote(row)['total']*rng.uniform(.67,1.37))
             self.sample.append(row)
+        # Evaluation cells are disjoint from search, template and benchmark sites.
+        available=np.setdiff1d(pool,[self.cell(r) for r in self.sample])
+        self.evaluation=[]
+        for j,i in enumerate(rng.choice(available,12,replace=False)):
+            lon,lat=s.to_ll.transform(float(s.x[i]),float(s.y[i]))
+            row=dict(lon=round(lon,6),lat=round(lat,6),area=600+j*50,
+                     zone=s.M['zones'][j%3],emsal=1.,height=9.5)
+            row['ask']=round(s.quote(row)['total']*rng.uniform(.65,1.4))
+            self.evaluation.append(row)
         self.browse=self.sample[:72]
         self.test=self.sample[72:108]
         self.examples={'listings':self.sample[108:],
                        'features':[dict(lon=r['lon'],lat=r['lat'],park=80,transit=200) for r in self.browse[:8]]}
         self.keys=s.names[2:-1]+['area_m2','emsal','gabari_m']+s.M['zones']
-        # Fixed public scales keep validation independent of withheld labels.
-        scale=[max(float(np.std(s.tr(k,s.a[:,j].astype(float)))),.01)
-               for j,k in enumerate(s.names[2:-1],2)]
-        self.scale=np.array(scale+[1.,1.,6.]+[1.]*len(s.M['zones']))
+        if self.keys!=s.M['columns']:
+            raise ValueError('Update columns disagree with fitted model')
         self.prior=np.array([s.W[k] for k in self.keys])
 
         self.holdout={self.cell(r) for r in self.test}
-        self.reference=self.design(self.browse,{})[0].mean(axis=0)
         self.before=self.score(None)
 
     def cell(self,r):
@@ -107,8 +114,7 @@ class Lab:
     def score(self,fit):
         y=np.array([r['ask']/r['area'] for r in self.test])
         p=np.array([self.s.quote(r,fit)['unit'] for r in self.test])
-        e=np.mean((p-y)**2)
-        return dict(rmse=float(np.sqrt(e)),r2=float(1-e/np.var(y)))
+        return self.metrics(y,p)
 
     def design(self,rows,features):
         s=self.s
@@ -125,16 +131,34 @@ class Lab:
         return np.array(values),np.array([r['ask']/r['area'] for r in rows]),blocks
 
     def solve(self,X,y):
-        # Minimize squared log error plus a ridge penalty centred on R05.
-        weight=15.
         residual=np.log1p(y)-self.s.M['bias']-X@self.prior
-        # Use a fixed reference profile to decorrelate the intercept and predictors.
-        ref=self.reference
-        scaled=(X-ref)/self.scale
-        design=np.column_stack((np.ones(len(y)),scaled))
-        delta=np.linalg.solve(design.T@design+weight*np.eye(design.shape[1]),design.T@residual)
-        diff=delta[1:]/self.scale
-        return self.s.M['bias']+delta[0]-ref@diff,self.prior+diff
+        db,dw=update(self.s.M['pooled'],self.s.M['n'],X,residual)
+        return self.s.M['bias']+db,self.prior+dw
+
+    @staticmethod
+    def metrics(y,pred):
+        mse=float(np.mean((y-pred)**2))
+        return dict(rmse=math.sqrt(mse),mae=float(np.mean(np.abs(y-pred))),
+                    r2=1-mse/float(np.var(y)) if np.var(y)>1e-12 else None)
+
+    def evaluate(self,text,fit,added):
+        if not fit:raise InputError('Add update labels or features before evaluating.')
+        rows=parse(text,'listings')
+        used={self.cell(r) for r in (added or self.browse)} | set(fit['features'])
+        seen=set()
+        for j,row in enumerate(rows,1):
+            try:
+                i=self.cell(row)
+                self.s.quote(row)
+            except (ValueError,OverflowError):
+                raise InputError(f'Evaluation row {j}: check coordinates and lot limits.') from None
+            if i in used or i in seen or i in self.holdout:
+                raise InputError(f'Evaluation row {j}: use a separate, unused grid cell.')
+            seen.add(i)
+        _,y,blocks=self.design(rows,{})
+        def score(model):
+            return self.metrics(y,np.array([self.s.quote(r,model)['unit'] for r in rows]))
+        return dict(n=len(y),blocks=len(set(blocks)),before=score(None),after=score(fit))
 
     def validate(self,added,features):
         if len(added)<3:return None
@@ -150,10 +174,8 @@ class Lab:
             test=fold==j
             bias,coef=self.solve(X[~test],y[~test])
             updated[test]=self.s.amount(bias+X[test]@coef)
-        def metrics(pred):
-            mse=float(np.mean((y-pred)**2))
-            return dict(rmse=math.sqrt(mse),r2=1-mse/float(np.var(y)) if np.var(y)>1e-12 else None)
-        return dict(folds=folds,blocks=len(groups),n=len(y),before=metrics(original),after=metrics(updated))
+        return dict(folds=folds,blocks=len(groups),n=len(y),
+                    before=self.metrics(y,original),after=self.metrics(y,updated))
 
     def train(self,uploads):
         s=self.s
@@ -200,7 +222,11 @@ class Lab:
         if not isinstance(data,dict) or set(data)-{'uploads','zone','point','band'}:
             raise InputError('Invalid request.')
         uploads=data.get('uploads',{})
+        if not isinstance(uploads,dict):raise InputError('Invalid uploads.')
+        uploads=uploads.copy()
+        evaluation=uploads.pop('evaluation',None)
         fit,added=self.train(uploads)
+        independent=self.evaluate(evaluation,fit,added) if evaluation is not None else None
         if 'point' in data:
             return s.quote(data['point'],fit)
         zone=data.get('zone','Konut')
@@ -215,15 +241,15 @@ class Lab:
         mask=np.digitize(v,prices)==int(band) if band else None
         def layer(arr,bins):
             return base64.b64encode(s.png(s.palette,np.digitize(arr,bins),mask)).decode()
-        version='R05'
+        version='R06'
         if fit:
-            version+='+1.3.0-'+hashlib.sha256(json.dumps(uploads,sort_keys=True).encode()).hexdigest()[:12]
+            version+='+1.4.0-'+hashlib.sha256(json.dumps(uploads,sort_keys=True).encode()).hexdigest()[:12]
         items=[]
         for j,r in enumerate(self.browse+added):
             q=s.quote(r,fit)
             items.append(dict(**r,**{k:q[k] for k in ('row','col','unit','gap','verdict')},
                               id=f'S{j+1:02}' if j<72 else f'U{j-71:02}'))
-        return dict(items=items,version=version,median=median,zone=zone,
+        return dict(items=items,evaluation=independent,version=version,median=median,zone=zone,
                     cv=self.validate(added,fit['features']) if added else None,
                     date=datetime.now(timezone.utc).date().isoformat() if fit else '2026-12-21',
                     training=fit['training'] if fit else 0,before=self.before,after=self.score(fit),

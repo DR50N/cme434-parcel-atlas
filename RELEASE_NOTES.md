@@ -1,3 +1,9 @@
+# Parcel Atlas 1.4.0
+
+R06 adopts Copernicus GLO-30 terrain with documented observation period and vertical datum. The public app combines aggregate training statistics with uploaded examples, accepts separate evaluation labels and exports accuracy scores. An offline reproduction command checks the public model and recomputes study metrics from error totals. All example offers are generated. Real records remain private.
+
+[Open the service](https://cme434-parcel-atlas.onrender.com/) · [Reproduction guide](docs/STUDY.md)
+
 # Parcel Atlas 1.3.0
 
 Refit the public Log Ridge coefficients and intercept with a penalty toward R05. Compare held-out blocks for hypothetical uploads and view the separate synthetic benchmark at higher precision. Filter both maps by predicted price range while retaining the full-zone median. Temporary model IDs include the release version. The underlying field fit is unchanged. The release contains no private listing records.

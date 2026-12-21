@@ -12,12 +12,12 @@ class PublicTests(unittest.TestCase):
     def test_grid(self):
         self.assertAlmostEqual(float(np.median(indices)),100)
         self.assertEqual(meta['cells'],157631)
-        self.assertAlmostEqual(meta['median'],796.327268,places=3)
+        self.assertAlmostEqual(meta['median'],844.783687,places=3)
         for path in ['/index.png','/support.png']:
             self.assertTrue(self.call(path)[1].startswith(b'\x89PNG'))
     def test_profile(self):
         r=quote(self.row)
-        self.assertAlmostEqual(r['unit'],18278.00947,places=2)
+        self.assertAlmostEqual(r['unit'],19751.21635,places=2)
         for factor,label in [(.84,'Underpriced'),(.85,'Fair'),(1.15,'Fair'),(1.16,'Overpriced')]:
             self.assertEqual(quote(dict(self.row,ask=r['total']*factor))['verdict'],label)
         self.assertGreater(quote(dict(self.row,park=20))['scenario'],r['unit'])

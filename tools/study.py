@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 from atlas.config import PUBLIC, LAYERS, FEATURES
 from atlas.geo import Geography
-from atlas.pipeline import build, simulation
+from atlas.pipeline import build
 from atlas.intake import clean_listings, read_table
 import numpy as np
 
@@ -25,7 +25,8 @@ def main():
         if df.duplicated(['x','y']).any():
             parser.error('Screen repeated sites before fitting.')
     else:
-        df=simulation(geo)
+        from tools.make_demo import demo
+        df=clean_listings(demo(geo).iloc[:420][PUBLIC].to_dict('records'),geo)
     run=build(geo,df,'exploratory' if args.screened else 'simulation',folder=args.output,include_ridge=True)
     effects=run.model.explain(run.data)
     np.testing.assert_allclose(effects[FEATURES].sum(axis=1)+effects.base_tl_m2,

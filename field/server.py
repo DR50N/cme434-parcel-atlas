@@ -57,7 +57,7 @@ def png(colors,classes,mask=None):
     b=io.BytesIO()
     Image.fromarray(rgba).save(b,'PNG')
     return b.getvalue()
-meta=dict(version='R05',model='Log Ridge',n=184,cells=len(x),step=step,width=width,height=height,
+meta=dict(version='R06',model='Log Ridge',n=184,cells=len(x),step=step,width=width,height=height,
           median=med,towns=towns,zones=M['zones'],support_pct=round(float(safe.mean()*100),1),palette=palette)
 files={'/':('text/html; charset=utf-8',(HERE/'index.html').read_bytes()),
        '/app.js':('text/javascript; charset=utf-8',(HERE/'app.js').read_bytes()),
@@ -108,7 +108,7 @@ def quote(d,fit=None):
                 'Underpriced' if gap < -15.00000001 else 'Overpriced' if gap>15.00000001 else 'Fair',
                 warnings=warnings,park=park,transit=transit)
 lab=Lab(sys.modules[__name__])
-for kind,rows in lab.examples.items():
+for kind,rows in dict(lab.examples,evaluation=lab.evaluation).items():
     for fmt,mime_type in [('csv','text/csv'),('geojson','application/geo+json')]:
         files[f'/{kind}.{fmt}']=(mime_type+'; charset=utf-8',encode(rows,fmt).encode())
 files['/lab.js']=('text/javascript; charset=utf-8',(HERE/'lab.js').read_bytes())
