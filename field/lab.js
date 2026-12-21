@@ -67,12 +67,12 @@ function renderScores(r){
   $('scores').textContent+='\nUpload labels in at least three different 8 km blocks for spatial validation.';
  }
 }
-async function refresh(next){
+async function refresh(next,starting=false){
  const id=++requestId;
  $('status').textContent='Checking inputs and computing the map…';
  for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=true;
  try{
-  const res=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploads:next,band:$('band').value,zone:$('zone').value||'Konut'})});
+  const res=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},signal:starting?AbortSignal.timeout(30000):undefined,body:JSON.stringify({uploads:next,band:$('band').value,zone:$('zone').value||'Konut'})});
   const r=await res.json();
   if(!res.ok)throw new Error(r.error);
   await Promise.all(['index','price'].map(async k=>{
@@ -89,12 +89,13 @@ async function refresh(next){
   if(mode==='rates')ratesView();else show(false);
   await quote();
  }catch(err){
+  if(starting)throw err;
   $('band').value=current?.band||'';
   $('zone').value=current?.filterZone||'';
   $('status').textContent=err.message+' No changes applied.';
   if(!current)$('legend').textContent='Unable to load examples. Reload to try again.';
  }finally{
-  if(id===requestId)for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=false;
+  if(!starting&&id===requestId)for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=false;
  }
 }
 for(const k of filterKeys.slice(1))$(k).oninput=filter;

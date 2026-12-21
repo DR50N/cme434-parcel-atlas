@@ -8,7 +8,7 @@
 <label>Minimum m²<input id="low" type="number" min="0" placeholder="0"></label>
 <label>Maximum m²<input id="high" type="number" min="0" placeholder="No limit"></label>
 <label>Grid · TL/m²<select id="band"><option value="">All rates</option><option value="0">Below 400</option><option value="1">400 to &lt;800</option><option value="2">800 to &lt;1,500</option><option value="3">1,500 to &lt;3,000</option><option value="4">3,000 to &lt;6,000</option><option value="5">6,000+</option></select></label>
-</div><p id="legend">Loading the public grid…</p><canvas id="map" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
+</div><p id="legend" role="status">Loading the public grid…</p><button id="retryMap" hidden>Retry map</button><span id="coverageStatus" role="status"></span><canvas id="map" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
 <div class="row"><small>UTM 36N · 160 m cells</small><button id="reset">Reset view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
 <p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small>
 <div class="row listhead"><h2>Example offers</h2><button id="clearFilters">Clear filters</button><button id="exportList">Download CSV</button></div>

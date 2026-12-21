@@ -4,7 +4,7 @@ let m,selected,exportData,version=0,zoom=1,focus,view,coverage=false;
 const fmt=v=>Math.round(v).toLocaleString('en-US');
 const layers=[new Image(),new Image()];
 function paint(){
- if(!m||!layers.every(i=>i.naturalWidth))return;
+ if(!m||!focus||!layers[+coverage].naturalWidth)return;
  const w=canvas.width=Math.round(canvas.clientWidth*2),h=canvas.height=Math.round(canvas.clientHeight*2);
  const scale=Math.min((w-60)/m.width,(h-72)/m.height)*zoom;
  const ox=w/2-focus[0]*scale,oy=h/2-focus[1]*scale;
@@ -65,12 +65,65 @@ function reset(){zoom=1;focus=[m.width/2,m.height/2];paint()}
 $('reset').onclick=()=>m&&reset();
 $('plus').onclick=()=>{if(!m)return;if(selected)focus=[selected.col+.5,selected.row+.5];zoom=Math.min(8,zoom*2);paint()};
 $('minus').onclick=()=>{if(!m)return;zoom=Math.max(1,zoom/2);if(zoom===1)reset();else paint()};
-$('price').onclick=()=>m&&show(false);$('support').onclick=()=>m&&show(true);
+$('price').onclick=()=>m&&show(false);
 window.addEventListener('resize',paint);
-(async()=>{try{
- const info=await (await fetch('/health')).json();
- await Promise.all(layers.map((im,i)=>{im.src=i?'/support.png':'/index.png';return im.decode()}));
- m=info;reset();show(false);
- $('reference').textContent='Reference map · 500 m² Konut · Emsal 1 · Height 9.5 m. The map stays fixed as you change parcel assumptions. Select a cell to update the price check.';
- await refresh({});
-}catch(e){$('legend').textContent='Map unavailable. Reload to retry.'}})();
+// Both deferred scripts must have evaluated before paint() calls drawOffers().
+const startupControls=['price','rates','support','reset','plus','minus','zone','band','train','demo','restore','clearFilters','exportMap','exportList'];
+function lockStartup(locked){
+ for(const key of startupControls)$(key).disabled=locked;
+ form.querySelector('button.primary').disabled=locked;
+}
+lockStartup(true);
+async function loadCoverage(){
+ $('support').disabled=true;
+ $('coverageStatus').textContent='Loading coverage…';
+ for(let i=0;i<3;i++){
+  try{
+   const img=new Image();
+   const res=await fetch('/support.png',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error('Coverage unavailable');
+   const reader=new FileReader();
+   const loaded=new Promise((resolve,reject)=>{reader.onload=resolve;reader.onerror=reject});
+   reader.readAsDataURL(await res.blob());await loaded;
+   img.src=reader.result;await img.decode();
+   layers[1]=img;$('coverageStatus').textContent='';
+   $('support').disabled=false;return;
+  }catch(e){
+   if(i<2)await new Promise(resolve=>setTimeout(resolve,750*(i+1)));
+  }
+ }
+ $('coverageStatus').textContent='Coverage unavailable. Select Coverage to retry.';
+ $('support').disabled=false;
+}
+$('support').onclick=()=>layers[1].naturalWidth?show(true):loadCoverage().then(()=>{if(layers[1].naturalWidth)show(true)});
+async function startMap(){
+ $('retryMap').hidden=true;
+ if(typeof refresh!=='function'){
+  $('legend').textContent='Map script unavailable. Reload to reconnect.';
+  $('retryMap').onclick=()=>location.reload();$('retryMap').hidden=false;return;
+ }
+ for(let attempt=1;attempt<=3;attempt++){
+  lockStartup(true);
+  $('legend').textContent=attempt===1?'Loading the public grid…':'Reconnecting to the map · attempt '+attempt+' of 3…';
+  try{
+   const res=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(30000)});
+   if(!res.ok)throw Error('Map service returned '+res.status);
+   const info=await res.json();
+   if(!info.ok||!info.width||!info.height||!Array.isArray(info.towns)||!Array.isArray(info.palette))throw Error('Missing grid metadata');
+   m=info;reset();
+   await refresh({},true);
+   lockStartup(false);
+   $('exportList').disabled=!visible.length;
+   loadCoverage();return;
+  }catch(error){
+   console.warn('Map startup attempt',attempt,error.message);
+   m=null;view=null;lockStartup(true);
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,1000*attempt));
+  }
+ }
+ $('legend').textContent='Unable to reach the map service. Check your connection and retry.';
+ $('status').textContent='Waiting for the map service.';
+ $('retryMap').hidden=false;
+}
+$('retryMap').onclick=startMap;
+document.addEventListener('DOMContentLoaded',startMap,{once:true});
