@@ -2,6 +2,8 @@
 import base64,csv,hashlib,io,json,math,os
 from pathlib import Path
 import sys
+from . import geography
+from functools import lru_cache
 from .lab import Lab, InputError, encode
 import numpy as np
 from PIL import Image
@@ -58,7 +60,7 @@ def png(colors,classes,mask=None):
     Image.fromarray(rgba).save(b,'PNG')
     return b.getvalue()
 meta=dict(version='R06',model='Log Ridge',n=184,cells=len(x),step=step,width=width,height=height,
-          median=med,towns=towns,zones=M['zones'],support_pct=round(float(safe.mean()*100),1),palette=palette)
+          median=med,towns=towns,zones=M['zones'],support_cells=int(safe.sum()),support_pct=round(float(safe.mean()*100),1),palette=palette)
 files={'/':('text/html; charset=utf-8',(HERE/'index.html').read_bytes()),
        '/app.js':('text/javascript; charset=utf-8',(HERE/'app.js').read_bytes()),
        '/style.css':('text/css; charset=utf-8',(HERE/'style.css').read_bytes()),
@@ -107,7 +109,17 @@ def quote(d,fit=None):
                 scenario=float(amount(log)),gap=gap,verdict=None if gap is None else
                 'Underpriced' if gap < -15.00000001 else 'Overpriced' if gap>15.00000001 else 'Fair',
                 warnings=warnings,park=park,transit=transit)
-lab=Lab(sys.modules[__name__])
+state=sys.modules[__name__]
+lab=Lab(state)
+files['/terrain.png']=('image/png',geography.terrain(state))
+if (HERE/'sentinel.jpg').is_file():
+    files['/sentinel.jpg']=('image/jpeg',(HERE/'sentinel.jpg').read_bytes())
+packages={'/R06-Konut.zip':'Konut','/R06-Tarla.zip':'Tarla','/R06-Diger.zip':'Di\u011fer'}
+
+@lru_cache(maxsize=3)
+def package(zone):
+    return geography.archive(state,zone)
+
 for kind,rows in dict(lab.examples,evaluation=lab.evaluation).items():
     for fmt,mime_type in [('csv','text/csv'),('geojson','application/geo+json')]:
         files[f'/{kind}.{fmt}']=(mime_type+'; charset=utf-8',encode(rows,fmt).encode())
@@ -123,10 +135,14 @@ def build_page():
     point=dict(lat=41.19554,lon=32.623115,area=500,zone='Konut',emsal=1,height=9.5)
     grid=lab.handle({})
     index=grid.pop('index')
-    data=dict(meta=meta,grid=grid,coverage=b64(files['/support.png'][1]),
+    validation=json.loads((HERE/'validation.json').read_text('utf8'))
+    study=[dict(method=name,r2=1-row['sse']/validation['sst'],
+                rmse=math.sqrt(row['sse']/validation['n']),mae=row['sae']/validation['n'])
+           for name,row in validation['models'].items()]
+    data=dict(meta=meta,grid=grid,study=study,coverage=b64(files['/support.png'][1]),
               point=point,estimate=lab.handle(dict(point=point)))
     payload=json.dumps(data,allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
-    js="(()=>{\n"+'\n'.join((HERE/name).read_text('utf8') for name in ('app.js','lab.js'))+"\n})();"
+    js="(()=>{\n"+'\n'.join((HERE/name).read_text('utf8') for name in ('app.js','lab.js','atlas.js'))+"\n})();"
     css=(HERE/'style.css').read_text('utf8')+'\n#preview{width:100%;height:auto}#preview:not([hidden])+canvas{display:none}'
     html=files['/'][1].decode().replace('INDEX_IMAGE',index).replace('ATLAS_DATA',payload)
     html=html.replace('<!-- atlas-style -->',f'<style>{css}</style>')
@@ -140,6 +156,8 @@ def app(env,start):
     p=env['PATH_INFO'];method=env['REQUEST_METHOD']
     status='200 OK';mime='application/json'
     if method in ('GET','HEAD') and p in files:mime,b=files[p]
+    elif method in ('GET','HEAD') and p in packages:
+        mime,b='application/zip',package(packages[p])
     elif method=='POST' and p in ('/quote','/lab'):
         try:
             length=int(env.get('CONTENT_LENGTH') or 0)

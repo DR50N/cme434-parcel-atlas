@@ -2,9 +2,12 @@
 let uploads={},current,mode='price',visible=[],requestId=0;
 const filterKeys=['zone','class','budget','low','high'];
 function drawOffers(ox,oy,scale){
- if(coverage)return;
+ if(coverage||!markers)return;
  for(const r of visible){
-  ctx.beginPath();ctx.arc(ox+(r.col+.5)*scale,oy+(r.row+.5)*scale,8,0,Math.PI*2);
+  const x=ox+(r.col+.5)*scale,y=oy+(r.row+.5)*scale;
+  ctx.beginPath();
+  if(r.verdict==='Fair')ctx.arc(x,y,8,0,Math.PI*2);
+  else{const direction=r.verdict==='Underpriced'?1:-1;ctx.moveTo(x-10,y-7*direction);ctx.lineTo(x+10,y-7*direction);ctx.lineTo(x,y+10*direction);ctx.closePath()}
   ctx.fillStyle={Underpriced:'#006958',Fair:'#244364',Overpriced:'#ad3e21'}[r.verdict];
   ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='white';ctx.stroke();
  }
@@ -18,7 +21,7 @@ function choose(r){
  quote();$('picked').scrollIntoView({block:'nearest'});
 }
 function pickMarker(x,y){
- if(coverage)return false;
+ if(coverage||!markers)return false;
  const {ox,oy,scale}=view;
  let best,dist=20;
  for(const r of visible){
@@ -35,7 +38,7 @@ function filter(){
   &&(!$('class').value||r.verdict===$('class').value)
   &&r.area>=val('low',0)&&r.area<=val('high',Infinity)&&r.ask<=val('budget',Infinity))
   .sort((a,b)=>a.gap-b.gap);
- $('count').textContent=visible.length?visible.length+' matches · green below / blue fair / rust above':'No matches. Clear filters or widen your range.';
+ $('count').textContent=visible.length?visible.length+' matches · ▼ below / ● fair / ▲ above':'No matches. Clear filters or widen your range.';
  $('offers').replaceChildren(...visible.map(r=>{
   const b=document.createElement('button');
   b.textContent=r.id+' · '+r.zone+' · '+fmt(r.area)+' m² · '+fmt(r.ask)+' TL  /  '+r.verdict+' '+r.gap.toFixed(1)+'%';
@@ -86,13 +89,14 @@ async function refresh(next,initial=null){
   if(id!==requestId)return;
   r.band=$('band').value;
   r.filterZone=$('zone').value;
+  if(current&&current.version!==r.version)clearSites();
   current=r;uploads=next;m.median=r.median;
   $('active').textContent=r.version+' · '+(r.training?'TEMPORARY UPDATE':'FIELD MODEL')+' · '+r.date;
   $('reference').textContent='Map · 500 m² '+r.zone+' · Emsal 1 · height 9.5 m · median '+fmt(r.median)+' TL/m². Grid filter affects both value maps only. Offer filters apply to dots. The lot form estimates a single site.';
   $('status').textContent=r.training?'Update active for this tab. Restore R06 to discard it.':'R06 baseline active.';
   if(initial)$('preview').hidden=true;
   renderScores(r);filter();unpick();
-  if(mode==='rates')ratesView();else show(false);
+  if(mode==='rates')ratesView();else show(coverage&&!!layers[1].naturalWidth);
   await quote(null,initial);
  }catch(err){
   if(initial)throw err;
@@ -154,9 +158,9 @@ $('metrics').onclick=()=>{
  saveFile(url,'Atlas-validation.json');setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 function saveFile(href,name){
- const a=document.createElement('a');a.download=name;a.href=href;a.click();
+ const a=document.createElement('a');a.download=name;a.href=href;a.click();if(href.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(href),30000);
 }
-$('exportMap').onclick=()=>{if(current)saveFile(canvas.toDataURL(),'Atlas-'+current.version+'-'+current.zone+'-'+mode+'.png')};
+$('exportMap').onclick=()=>{if(current)exportPlate()};
 $('exportList').onclick=()=>{
  const keys=['id','zone','lon','lat','area','emsal','height','ask','unit','gap','verdict'];
  const csv=['model,'+keys.join(','),...visible.map(r=>[current.version,...keys.map(k=>r[k])].join(','))].join('\r\n');

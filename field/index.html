@@ -1,6 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parcel Atlas · Karabük</title><!-- atlas-style --></head>
 <body><header><strong>Parcel Atlas</strong><span>Karabük, Türkiye</span><a href="https://github.com/DR50N/cme434-parcel-atlas">Source ↗</a></header>
 <main><section><div class="row"><h1 id="mapTitle">Land price index</h1><div class="tabs"><button id="price" aria-pressed="true">Index</button><button id="rates" aria-pressed="false">TL/m²</button><button id="support" aria-pressed="false">Coverage</button></div></div>
+<div class="viewbar" aria-label="Map tools" role="group">
+<button id="flat" aria-pressed="true">2D</button><button id="oblique" aria-pressed="false">3D terrain</button>
+<button id="compare" aria-pressed="false">Compare</button>
+<button id="markers" aria-pressed="true">Offers</button>
+<button id="coords" aria-expanded="false" aria-controls="coordBox">Coordinates</button><button id="capture">Map PNG</button></div>
 <div id="filters">
 <label>Map &amp; listing zone<select id="zone"><option value="">All · Konut map</option><option>Konut</option><option>Tarla</option><option>Diğer</option></select></label>
 <label>Price class<select id="class"><option value="">All classes</option><option>Underpriced</option><option>Fair</option><option>Overpriced</option></select></label>
@@ -8,9 +13,32 @@
 <label>Minimum m²<input id="low" type="number" min="0" placeholder="0"></label>
 <label>Maximum m²<input id="high" type="number" min="0" placeholder="No limit"></label>
 <label>Grid · TL/m²<select id="band"><option value="">All rates</option><option value="0">Below 400</option><option value="1">400 to &lt;800</option><option value="2">800 to &lt;1,500</option><option value="3">1,500 to &lt;3,000</option><option value="4">3,000 to &lt;6,000</option><option value="5">6,000+</option></select></label>
-</div><p id="legend" role="status">Karab&#252;k &#183; Konut index preview. Enable JavaScript for interactive estimates.</p><button id="retryMap" hidden>Retry map</button><span id="coverageStatus" role="status"></span><img id="preview" width="600" alt="Konut land price index, blue low to red high" src="data:image/png;base64,INDEX_IMAGE"><canvas id="map" tabindex="0" aria-describedby="mapHelp" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
+</div><div id="coordBox" hidden>
+<label for="locationPair">WGS84 · latitude, longitude (decimal degrees)</label>
+<div class="row"><input id="locationPair" autocomplete="off" placeholder="41.19554, 32.623115"><button id="locate">Go to point</button><button id="copyPoint">Copy centre</button></div>
+<small id="coordNote" role="status">Use a hypothetical location only. The server receives the coordinates.</small></div>
+<div id="splitTools" hidden><label>Left side<select id="backdrop"><option value="sat">Sentinel-2 · 9 Sep 2026</option><option value="relief">Shaded relief</option></select></label>
+<label>Split position<input type="range" id="swipe" min="0" max="100" value="50"></label>
+<small>Left · geographic context &nbsp; / &nbsp; Right · active layer. Drag the slider to compare the same location.</small></div>
+<div id="orbitTools" hidden><label>Rotation<input id="bearing" type="range" min="-180" max="180" value="0"></label><label>Tilt<input id="tilt" type="range" min="15" max="70" value="45"></label><label>Vertical scale<select id="exag"><option value="1">1× actual</option><option value="3" selected>3× relief</option><option value="6">6× relief</option></select></label>
+<small>GLO-30 surface sampled on the 160 m grid. Drag to rotate, tap to inspect. Use 2D for distances and panning. Shading changes the apparent colours.</small></div>
+<p id="layerState" role="status"></p>
+<p id="legend" role="status">Karab&#252;k &#183; Konut index preview. Enable JavaScript for interactive estimates.</p><button id="retryMap" hidden>Retry map</button><span id="coverageStatus" role="status"></span><img id="preview" width="600" alt="Konut land price index, blue low to red high" src="data:image/png;base64,INDEX_IMAGE"><canvas id="map" tabindex="0" aria-describedby="mapHelp" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
 <div class="row mapTools"><output id="magnification">1×</output><button id="reset">Reset view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
-<label class="townJump">Zoom to<select id="town" disabled><option value="">Choose a town</option></select></label><small id="mapHelp">Pinch or scroll to zoom. Drag or use arrow keys to pan. Tap a cell for its centre estimate.</small><p id="cellInfo" role="status"></p><small>UTM 36N · 160 m grid. Zoom shows cells, not parcel boundaries. Dots are examples or uploads.</small><p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small>
+<label class="townJump">Zoom to<select id="town" disabled><option value="">Choose a town</option></select></label><small id="mapHelp">Pinch or scroll to zoom. Drag or use arrow keys to pan. Tap a cell for its centre estimate.</small><div class="readout"><small class="tag" id="screen"></small><p id="cellInfo" role="status"></p>
+<div id="evidence" hidden><p id="refValue"></p><p id="terrainValue"></p>
+<details class="cellData"><summary>Inspect 20 geographic variables</summary>
+<p>Cell-level inputs before hypothetical distance scenarios. Access values are straight-line distances to mapped features. Land cover is from 2021. Temporary feature edits replace park or transit distances.</p>
+<dl id="variables"></dl></details><div class="row"><button id="pin">Add to comparison</button><button id="geo">Cell GeoJSON</button></div></div></div>
+<section id="pinned" hidden><div class="row"><h2>Compare sites</h2><button id="clearSites">Clear sites</button></div><p>Up to three profiles from the same model. Change Emsal and estimate again to compare scenarios. Prices are in TL.</p><div id="sites"></div></section><small>UTM 36N · 160 m grid. Zoom shows cells, not parcel boundaries. Dots are examples or uploads.</small><p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small>
+<details class="methods"><summary>Scientific notes &amp; GIS downloads</summary>
+<p id="distribution"></p><p>The reference index divides each predicted rate by its full-zone median and multiplies by 100. Changing the price filter hides cells without changing the denominator. The screening layer and the price index measure different things.</p><p>R06 · December 2026. Prices reflect 184 provisionally screened asking prices. Five spatial folds held out whole 8 km blocks. The table reports pooled private study errors in TL/m². Nested selection tests the model choice inside training folds. Public geography differs. These averages cannot give a local confidence interval.</p>
+<div class="metricWrap"><table><caption>Private study · 184 cases · held-out blocks</caption><thead><tr><th>Method</th><th>R²</th><th>RMSE</th><th>MAE</th></tr></thead><tbody id="studyScores"></tbody></table></div>
+<p>Support requires at least five study sites per 10 km block, water share at most 50% and no elevation edge flag. The screen stays fixed after retraining. Elevation is surface height including roofs and vegetation. The 2021 land cover, historic DEM and 2026 imagery span different years.</p>
+<p>Full R06 baseline · 160 m GeoTIFFs for QGIS. Each ZIP has price, index, support and provenance. Excludes filters, submitted examples and temporary updates.</p>
+<div class="row"><a href="/R06-Konut.zip" download>Konut ZIP</a><a href="/R06-Tarla.zip" download>Tarla ZIP</a><a href="/R06-Diger.zip" download>Diğer ZIP</a></div>
+<p>GeoJSON exports a grid polygon in WGS84 longitude, latitude order. The selected reference cell may be outside the current price filter. A polygon represents a model cell only.</p>
+<a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/STUDY.md">Study methods</a> · <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/data/display/NOTICE.md">Attribution and notices</a></details>
 <div class="row listhead"><h2>Example offers</h2><button id="clearFilters">Clear filters</button><button id="exportList">Download CSV</button></div>
 <p>Generated examples (S) and your uploads (U). No actual ads. Ranked by asking price relative to the active estimate. Select a dot or row to inspect it.</p>
 <strong id="count" aria-live="polite"></strong><div id="offers"></div></section>

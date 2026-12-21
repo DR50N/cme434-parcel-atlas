@@ -227,10 +227,11 @@ class Lab:
         evaluation=uploads.pop('evaluation',None)
         fit,added=self.train(uploads)
         independent=self.evaluate(evaluation,fit,added) if evaluation is not None else None
-        if 'point' in data:
-            return s.quote(data['point'],fit)
         zone=data.get('zone','Konut')
         if zone not in s.M['zones']:raise InputError('Unknown zoning.')
+        if 'point' in data:
+            from .geography import describe
+            return describe(s,s.quote(data['point'],fit),zone,fit,data['point'])
         v=s.amount(fit['surface']+s.attr(zone,weights=fit['weights'])) if fit else s.amount(s.base+s.attr(zone))
         median=float(np.median(v))
         idx=v*100/median

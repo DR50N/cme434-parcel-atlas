@@ -9,8 +9,10 @@ function paint(){
  const scale=Math.max(.01,Math.min((w-60)/m.width,(h-120)/m.height))*zoom;
  const ox=w/2-focus[0]*scale,oy=h/2-focus[1]*scale;
  view={scale,ox,oy};ctx.imageSmoothingEnabled=false;
- ctx.drawImage(layers[+coverage],ox,oy,m.width*scale,m.height*scale);
  $('magnification').textContent=Number(zoom.toFixed(1))+'×';
+ if(threeD){renderTerrain(w,h,scale);return}
+ ctx.drawImage(layers[+coverage],ox,oy,m.width*scale,m.height*scale);
+ if(split)drawSplit(w,h,ox,oy,scale);
  if(scale>=42){
   ctx.strokeStyle='rgba(15,36,48,.32)';ctx.lineWidth=1;ctx.beginPath();
   for(let x=ox%scale;x<w;x+=scale){ctx.moveTo(x,0);ctx.lineTo(x,h)}
@@ -33,12 +35,12 @@ function paint(){
   ctx.beginPath();ctx.arc(ox+(selected.col+.5)*scale,oy+(selected.row+.5)*scale,scale>=26?7:13,0,Math.PI*2);
   ctx.fillStyle='#122638';ctx.fill();ctx.stroke();
  }
- ctx.textAlign='left';ctx.fillStyle='#142f42';ctx.fillText('N ↑',20,36);
+ ctx.textAlign='left';ctx.fillStyle='#142f42';ctx.fillText('Grid N ↑',20,36);
  const metres=[20000,10000,5000,2000,1000,500,200,100,50,20,10,5,2,1].find(n=>scale*n/m.step<=100)||1;
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(0,h-57,w,57);
  ctx.fillStyle='#142f42';ctx.fillRect(22,h-22,scale*metres/m.step,4);
  ctx.fillText(metres>=1000?metres/1000+' km':metres+' m',22,h-30);
- if(!coverage){
+ if(coverage){ctx.font='bold 21px Arial';ctx.fillText('Teal: supported   /   Grey: limited',145,h-21)}else{
   const labels=mode==='rates'?['<400','400','800','1.5k','3k','6k+']:['<40','40','70','100','150','250+'];const dx=(w-165)/6;
   ctx.font='bold 21px Arial';ctx.textAlign='center';
   m.palette.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(145+i*dx,h-26,dx+1,14);ctx.fillStyle='#142f42';ctx.fillText(labels[i],145+dx*(i+.5),h-32)});
@@ -47,13 +49,13 @@ function paint(){
 function show(flag){
  mode=flag?"support":"price";$("rates").setAttribute("aria-pressed","false");if(current)layers[0]=current.indexImg;
  $('mapTitle').textContent=flag?'Coverage':'Land price index';
- coverage=flag;$('price').setAttribute('aria-pressed',String(!flag));$('support').setAttribute('aria-pressed',String(flag));
+ coverage=flag;$('markers').disabled=threeD||coverage;$('price').setAttribute('aria-pressed',String(!flag));$('support').setAttribute('aria-pressed',String(flag));
  $('legend').textContent=flag?'Teal covers '+m.support_pct+'% of cells. These have at least five training sites in the 10 km block and pass water and terrain checks. Grey indicates limited evidence.':'100 = '+fmt(m.median)+' TL/m². Dark blue marks lower rates and red marks higher rates. Legend values are lower bounds.';
  paint()
 }
-function clear(){$('cellInfo').textContent='';version++;exportData=null;$('save').hidden=true;answer.textContent='';selected=null;paint()}
+function clear(){$('coordNote').textContent='Use a hypothetical location only. The server receives the coordinates.';$('screen').textContent='';$('evidence').hidden=true;$('screen').parentElement.dataset.limited='false';$('cellInfo').textContent='';version++;exportData=null;$('save').hidden=true;answer.textContent='';selected=null;paint()}
 async function quote(cell,initial){
- if(!m)return;
+ if(!m||!current)return;
  if(!form.reportValidity()){clear();$('cellInfo').textContent='Check the highlighted parcel input.';return}
  const data={};
  for(const [k,v] of new FormData(form))if(v!=='')data[k]=k==='zone'?v:Number(v);
@@ -64,7 +66,7 @@ async function quote(cell,initial){
   if(initial && JSON.stringify(data)===JSON.stringify(initial.point)){
    r=initial.estimate;
   }else{
-   const resp=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({point:data,uploads})});
+   const resp=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({point:data,uploads,zone:current.zone})});
    if(!resp.headers.get('content-type')?.includes('application/json'))throw Error('Estimate service unavailable. Try again.');
    r=await resp.json();if(seq!==version)return;
    if(!resp.ok)throw new Error(r.error);
@@ -79,7 +81,7 @@ async function quote(cell,initial){
   if('park' in data||'transit' in data)answer.append('\nScenario: '+fmt(r.scenario)+' TL/m² ('+((r.scenario/r.unit-1)*100).toFixed(1)+'%)');
   for(const s of r.warnings){const e=document.createElement('em');e.textContent=s;answer.append(e)}
   exportData={model:current?.version||'R06',layers:'public 160 m',inputs:data,estimate:r,notice:'Research guidance only. This is not an appraisal.'};
-  $('save').hidden=false;paint()
+  inspectCell(r);$('save').hidden=false;paint();return r
  }catch(e){if(seq===version){
   answer.textContent=e instanceof TypeError?'Cannot reach the estimate service. Check your connection and try again.':e.message||'Estimate unavailable. Please try again.';
   $('cellInfo').textContent=answer.textContent;
@@ -96,6 +98,7 @@ function screenPoint(e){
 function limit(v,max){return Math.max(0,Math.min(max,v))}
 function navigate(factor,from,to=from){
  if(!view)return;
+ if(threeD){zoom=Math.max(1,Math.min(128,zoom*factor));paint();return}
  const next=Math.min(128,Math.max(1,zoom*factor));
  if(next===1){reset();return}
  focus=focus.map((v,i)=>{
@@ -121,6 +124,10 @@ canvas.onpointermove=e=>{
  if(!moved&&Math.hypot(pos[0]-origin[0],pos[1]-origin[1])<12)return;
  moved=true;
  const old=gesture();pointers.set(e.pointerId,pos);
+ if(threeD&&pointers.size===1){
+  $('bearing').value=(((+$('bearing').value+(pos[0]-old.at[0])*.3+540)%360)-180);
+  $('tilt').value=+$('tilt').value+(pos[1]-old.at[1])*.15;paint();return;
+ }
  const now=gesture();navigate(now.span/old.span,old.at,now.at);
 };
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(pointers.delete(e.pointerId))moved=true};
@@ -128,6 +135,7 @@ canvas.onpointerup=e=>{
  if(!pointers.delete(e.pointerId)||moved||!view)return;
  const [x,y]=screenPoint(e);
  if(y>=canvas.height-57||x<0||x>=canvas.width||y<0)return;
+ if(threeD){pickSurface(x,y);return}
  if(pickMarker(x,y))return;
  unpick();const {ox,oy,scale}=view;
  const col=Math.floor((x-ox)/scale),row=Math.floor((y-oy)/scale);
@@ -155,13 +163,13 @@ $('town').onchange=()=>{
  focus=m.towns[Number(key)].slice(1);zoom=16;paint();
  $('town').value='';
 };
-function reset(){zoom=1;focus=[m.width/2,m.height/2];paint()}
+function reset(){$('bearing').value=0;$('tilt').value=45;zoom=1;focus=[m.width/2,m.height/2];paint()}
 $('reset').onclick=()=>m&&reset();
 $('plus').onclick=()=>{if(!m)return;if(zoom===1&&selected)focus=[selected.col+.5,selected.row+.5];zoom=Math.min(128,zoom*2);paint()};
 $('minus').onclick=()=>{if(!m)return;zoom=Math.max(1,zoom/2);if(zoom===1)reset();else paint()};
 $('price').onclick=()=>m&&show(false);
 window.addEventListener('resize',paint);
-const startupControls=['town','price','rates','support','reset','plus','minus','zone','band','train','demo','restore','clearFilters','exportMap','exportList'];
+const startupControls=['coords','flat','oblique','markers','compare','capture','town','price','rates','support','reset','plus','minus','zone','band','train','demo','restore','clearFilters','exportMap','exportList'];
 function lockStartup(locked){
  for(const key of startupControls)$(key).disabled=locked;
  form.querySelector('button.primary').disabled=locked;
@@ -185,6 +193,11 @@ async function startMap(){
  try{
   const initial=JSON.parse($('atlas-data').textContent);
   m=initial.meta;
+  for(const row of initial.study){
+   const tr=$('studyScores').insertRow();
+   for(const value of [row.method,decimal(row.r2,3),fmt(row.rmse),fmt(row.mae)])tr.insertCell().textContent=value;
+  }
+  $('distribution').textContent=fmt(m.support_cells)+' of '+fmt(m.cells)+' grid centres pass the R06 screen ('+m.support_pct+'%). The remaining '+fmt(m.cells-m.support_cells)+' have limited evidence. This fraction measures coverage, not accuracy.';
   m.towns.forEach(([name],i)=>$('town').add(new Option(name,String(i))));
   $('zone').value=$('band').value='';
   reset();
