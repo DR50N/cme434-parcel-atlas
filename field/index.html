@@ -1,10 +1,19 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parcel Atlas · Karabük</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parcel Atlas · Karabük</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script><script src="/lab.js" defer></script></head>
 <body><header><strong>Parcel Atlas</strong><span>Karabük, Türkiye</span><a href="https://github.com/DR50N/cme434-parcel-atlas">Source ↗</a></header>
-<main><section><div class="row"><h1>Land price index</h1><div class="tabs"><button id="price" aria-pressed="true">Index</button><button id="support" aria-pressed="false">Coverage</button></div></div>
-<p id="legend">Loading the public grid…</p><canvas id="map" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
+<main><section><div class="row"><h1 id="mapTitle">Land price index</h1><div class="tabs"><button id="price" aria-pressed="true">Index</button><button id="rates" aria-pressed="false">TL/m²</button><button id="support" aria-pressed="false">Coverage</button></div></div>
+<div id="filters">
+<label>Map &amp; listing zone<select id="zone"><option value="">All · Konut map</option><option>Konut</option><option>Tarla</option><option>Diğer</option></select></label>
+<label>Price class<select id="class"><option value="">All classes</option><option>Underpriced</option><option>Fair</option><option>Overpriced</option></select></label>
+<label>Budget · TL<input id="budget" type="number" min="0" placeholder="No limit"></label>
+<label>Minimum m²<input id="low" type="number" min="0" placeholder="0"></label>
+<label>Maximum m²<input id="high" type="number" min="0" placeholder="No limit"></label>
+</div><p id="legend">Loading the public grid…</p><canvas id="map" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
 <div class="row"><small>UTM 36N · 160 m cells</small><button id="reset">Reset view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
-<p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small></section>
-<aside><small class="tag">R05 &nbsp; / &nbsp; FIELD MODEL</small><h2>Check an asking price</h2>
+<p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small>
+<div class="row listhead"><h2>Example offers</h2><button id="clearFilters">Clear filters</button><button id="exportList">Download CSV</button></div>
+<p>Generated examples (S) and your uploads (U). No actual ads. Ranked by asking price relative to the active estimate. Select a dot or row to inspect it.</p>
+<strong id="count" aria-live="polite"></strong><div id="offers"></div></section>
+<aside><small class="tag" id="active">R05 · FIELD MODEL</small><div id="picked"></div><h2>Check an asking price</h2>
 <p>Select the map or enter coordinates. Estimates use the nearest grid centre for a single-title parcel.</p>
 <form id="form" autocomplete="off">
 <label>Latitude<input name="lat" type="number" step="any" min="40" max="42" required value="41.19554"></label>
@@ -18,7 +27,20 @@
 <button class="wide primary">Estimate price</button></form>
 <div id="answer" aria-live="polite"></div><button id="save" hidden>Download estimate</button>
 </aside></main>
+<article id="lab"><div class="row"><h2>Model updates</h2><button id="restore">Restore R05</button><button id="exportMap">Download map</button></div>
+<p>Use hypothetical examples only. Files go to this server. Never enter real ads, private locations or contact details. Reload to clear this tab. Each update starts from R05. Select both files together to combine them.</p>
+<div class="inputs">
+<label>Listing labels · total TL
+<input type="file" id="listings" accept=".csv,.geojson,.json">
+</label><label>Feature corrections · metres to park and transit
+<input type="file" id="features" accept=".csv,.geojson,.json"></label>
+<div>Listing templates · <a href="/listings.csv" download>CSV</a> / <a href="/listings.geojson" download>GeoJSON</a></div>
+<div>Feature templates · <a href="/features.csv" download>CSV</a> / <a href="/features.geojson" download>GeoJSON</a></div></div>
+<p>1–100 points per file, up to 60 KB. Use WGS84 longitude then latitude. Each point must occupy a different 160 m cell within its file. Use the template column names.</p>
+<div class="row"><button id="train" class="primary">Validate and retrain</button><button id="demo">Try both templates</button></div>
+<p role="status" id="status"></p><div id="scores"></div>
+<p>The server fits a ridge regression to differences between supplied log prices and R05 estimates. Feature-only updates use the 72 synthetic offers as labels. The comparison uses the same 36 separate generated examples before and after. It tests the update process and cannot measure market accuracy. The original private fit stays unchanged.</p></article>
 <article><h2>How to read the estimate</h2><p>Log Ridge was fitted on 184 screened asking prices in December 2026. Nested spatial validation on the original study layers gave R² 0.770 and RMSE 2,029 TL/m². Those scores describe the private study. With open geographic inputs, the median absolute change across shared grid centres was 5.1% for the reference profile. A change in access is a hypothetical comparison, not a causal effect.</p>
-<p>Only zoning groups with at least 40 examples are available. “Fair” means within ±15% of the model estimate. The app processes your query without storing it. No original listing records are published. Use approximate locations only.</p>
+<p>The listing search uses synthetic examples. Only zoning groups with at least 40 examples are available. “Fair” means within ±15% of the model estimate. The server processes requests in memory. This tab sends active examples again when recalculating. Reload to clear them. No original listing records are published. Use approximate locations only.</p>
 <b>Guidance only. This is not an official appraisal by a licensed valuation expert.</b></article>
 <footer>A GIS and ML-Based Land Parcel Valuation System for Decision Support<br>Osamah Abdullah Omar Al Kubati · Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab<br>CME434 Geographic Information Systems · Karabük University</footer></body></html>

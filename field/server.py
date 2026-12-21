@@ -1,7 +1,8 @@
 """Small stateless WSGI service. No training rows, database, cookies or remote APIs."""
 import csv,hashlib,io,json,math,os
 from pathlib import Path
-from urllib.parse import parse_qs
+import sys
+from .lab import Lab, InputError, encode
 import numpy as np
 from PIL import Image
 from pyproj import Transformer
@@ -68,7 +69,7 @@ def number(d,k,lo,hi):
     n=d[k]
     if isinstance(n,bool) or not isinstance(n,(int,float)) or not lo<=n<=hi:raise ValueError(k)
     return n
-def quote(d):
+def quote(d,fit=None):
     if not isinstance(d,dict) or set(d)-{'col','row','lon','lat','area','zone','emsal','height','ask','park','transit'}:raise ValueError()
     if 'lon' in d:
         u,v=to_xy.transform(number(d,'lon',31,34),number(d,'lat',40,42))
@@ -84,39 +85,55 @@ def quote(d):
     e=number(d,'emsal',0,10)
     h=number(d,'height',0,100)
     log=base[i]+attr(zone,area,e,h)
+    park,transit=float(a[i,names.index('park_m')]),float(a[i,names.index('transit_m')])
+    index=float(indices[i])
+    if fit:
+        log+=fit['shift'][i]
+        park,transit=fit['features'].get(i,(park,transit))
+        index=float(amount(base[i]+attr()+fit['shift'][i])*100/fit['median'])
     rate=float(amount(log));total=area*rate
     for key in ('park','transit'):
         if key in d:
             k=key+'_m'
-            log+=W[k]*(math.log1p(number(d,key,0,100000))-math.log1p(float(a[i,names.index(k)])))
+            log+=W[k]*(math.log1p(number(d,key,0,100000))-math.log1p(park if key=='park' else transit))
     gap=100*(number(d,'ask',1,1e12)/total-1) if 'ask' in d else None
     lon,lat=to_ll.transform(float(x[i]),float(y[i]))
     warnings=[]
     if not safe[i]:warnings.append('Sparse 10 km block, water or terrain flag.')
     if not (190<=area<=28517 and .05<=e<=3 and 3.5<=h<=30.5):warnings.append('Parcel inputs outside the fitted range.')
     if rate>38650 or rate<59:warnings.append('Estimate outside the observed price range.')
-    return dict(row=row,col=col,lon=lon,lat=lat,unit=rate,total=total,index=float(indices[i]),
+    return dict(row=row,col=col,lon=lon,lat=lat,unit=rate,total=total,index=index,
                 scenario=float(amount(log)),gap=gap,verdict=None if gap is None else
                 'Underpriced' if gap < -15.00000001 else 'Overpriced' if gap>15.00000001 else 'Fair',
-                warnings=warnings,park=float(a[i,names.index('park_m')]),transit=float(a[i,names.index('transit_m')]))
+                warnings=warnings,park=park,transit=transit)
+lab=Lab(sys.modules[__name__])
+for kind,rows in lab.examples.items():
+    for fmt,mime_type in [('csv','text/csv'),('geojson','application/geo+json')]:
+        files[f'/{kind}.{fmt}']=(mime_type+'; charset=utf-8',encode(rows,fmt).encode())
+files['/lab.js']=('text/javascript; charset=utf-8',(HERE/'lab.js').read_bytes())
 def app(env,start):
     p=env['PATH_INFO'];method=env['REQUEST_METHOD']
     status='200 OK';mime='application/json'
     if method in ('GET','HEAD') and p in files:mime,b=files[p]
-    elif method=='POST' and p=='/quote':
+    elif method=='POST' and p in ('/quote','/lab'):
         try:
             length=int(env.get('CONTENT_LENGTH') or 0)
-            if not 0<length<=4096 or env.get('CONTENT_TYPE','').split(';')[0]!='application/json':raise ValueError()
+            if not 0<length<=(260000 if p=="/lab" else 4096) or env.get('CONTENT_TYPE','').split(';')[0]!='application/json':raise ValueError()
             data=json.loads(env['wsgi.input'].read(length))
-            b=json.dumps(quote(data),allow_nan=False).encode()
+            result=lab.handle(data) if p=='/lab' else quote(data)
+            b=json.dumps(result,allow_nan=False).encode()
+        except InputError as error:
+            status='400 Bad Request';b=json.dumps(dict(error=str(error))).encode()
+        except (csv.Error,json.JSONDecodeError):
+            status='400 Bad Request';b=b'{"error":"Invalid CSV or GeoJSON syntax."}'
         except (ValueError,TypeError,KeyError,OverflowError,RecursionError,IndexError):
             status='400 Bad Request';b=b'{"error":"Choose a cell inside the province and check the input limits."}'
     else:status='404 Not Found';b=b'{}'
     start(status,[('Content-Type',mime),('Content-Length',str(len(b))),('Cache-Control','no-store'),
         ('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),
-        ('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")])
+        ('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")])
     return [] if method=='HEAD' else [b]
 if __name__=='__main__':
     serve(app,host='0.0.0.0' if os.environ.get('RENDER') else '127.0.0.1',port=int(os.environ.get('PORT','8462')),
-          threads=3,max_request_body_size=8192,expose_tracebacks=False)
+          threads=3,max_request_body_size=270000,expose_tracebacks=False)
 

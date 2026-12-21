@@ -30,7 +30,54 @@ CANDIDATES = {
 }
 
 
+class LogRidge:
+    """Log target, logarithmic distance and area, training-only scaling."""
+    def __init__(self, alpha):
+        from sklearn.linear_model import Ridge
+        from sklearn.preprocessing import StandardScaler
+        self.scale = StandardScaler()
+        self.reg = Ridge(alpha=alpha)
+
+    @staticmethod
+    def transform(x):
+        from .config import ACCESS
+        z = x.astype(float, copy=True)
+        cols = [NUMERIC.index(k) for k in ["area_m2", *ACCESS]]
+        z[:, cols] = np.log1p(z[:, cols])
+        return z
+
+    def fit(self, x, y):
+        self.reg.fit(self.scale.fit_transform(self.transform(x)), np.log1p(y))
+        return self
+
+    def predict(self, x):
+        return np.expm1(self.reg.predict(self.scale.transform(self.transform(x))))
+
+    def explain(self, x):
+        # Fixed reference = training mean of each transformed column. A coalition
+        # has value exp(intercept) * product(exp(delta_i)) - 1. Integrating
+        # inclusion probability from 0 to 1 gives each Shapley marginal exactly.
+        z = self.scale.transform(self.transform(x)) * self.reg.coef_
+        groups = np.asarray(GROUPS)
+        delta = np.column_stack([z[:, groups == k].sum(axis=1) for k in FEATURES])
+        change = np.expm1(delta)
+        nodes, weights = np.polynomial.legendre.leggauss((len(FEATURES)+1)//2)
+        phi = np.zeros_like(change)
+        for t, w in zip((nodes+1)/2, weights/2):
+            factors = 1 + t*change
+            phi += w * change * factors.prod(axis=1, keepdims=True) / factors
+        phi *= np.exp(self.reg.intercept_)
+        result = pd.DataFrame(phi, columns=FEATURES)
+        result["base_tl_m2"] = np.expm1(self.reg.intercept_)
+        result["raw_tl_m2"] = self.predict(x)
+        if not np.allclose(result[FEATURES].sum(axis=1)+result.base_tl_m2, result.raw_tl_m2):
+            raise RuntimeError("Log Ridge contributions failed reconstruction")
+        return result
+
+
 def estimator(name,h):
+    if name == "Log Ridge":
+        return LogRidge(**h)
     opts = dict(random_state=SEED,n_jobs=1,**h)
     if name == "Random Forest":
         return RandomForestRegressor(**opts)
@@ -82,10 +129,10 @@ def folds_for(a,y,groups,indices,n_splits):
         yield tr,va,fill(a[tr],m),fill(a[va],m)
 
 
-def tuned(a,y,groups,indices,n_splits,trace,stage):
+def tuned(a,y,groups,indices,n_splits,trace,stage,candidates=CANDIDATES):
     splits=list(folds_for(a,y,groups,indices,n_splits))
     results={}
-    for name,params in CANDIDATES.items():
+    for name,params in candidates.items():
         rmses=[]
         for num,h in enumerate(params,1):
             err=[]
@@ -115,6 +162,8 @@ class Predictor:
 
     def explain(self,df):
         x=fill(matrix(df),self.missing)
+        if self.name=="Log Ridge":
+            return self.model.explain(x)
         if self.name=="LightGBM":
             raw=self.model.booster_.predict(x,pred_contrib=True,num_threads=1)
             base,phi=raw[:,-1],raw[:,:-1]
@@ -142,7 +191,10 @@ class Predictor:
         return np.sum(checks,axis=0)
 
 
-def fit_spatial(df,progress=lambda msg:None):
+def fit_spatial(df,progress=lambda msg:None,*,include_ridge=False):
+    candidates = dict(CANDIDATES)
+    if include_ridge:
+        candidates["Log Ridge"] = [dict(alpha=v) for v in (15,30,60)]
     a=matrix(df)
     y=df[LABEL].to_numpy(dtype=float)
     if not np.isfinite(y).all() or np.std(y)<1e-8:
@@ -153,13 +205,13 @@ def fit_spatial(df,progress=lambda msg:None):
     allrows=np.arange(len(df))
     trace=[]
     out=pd.DataFrame({"block":groups,"fold":np.zeros(len(df),int)})
-    names=list(CANDIDATES)+["Training mean","Nested selection"]
+    names=list(candidates)+["Training mean","Nested selection"]
     for name in names:
         out[name]=np.nan
     folds=[]
     for i,(tr,te,xtr,xte) in enumerate(folds_for(a,y,groups,allrows,5),1):
         progress(f"Spatial fold {i} of 5")
-        inner=tuned(a,y,groups,tr,3,trace,f"outer_{i}")
+        inner=tuned(a,y,groups,tr,3,trace,f"outer_{i}",candidates)
         chosen=min(inner,key=lambda k:inner[k][1])
         out.loc[te,"fold"]=i
         out.loc[te,"Training mean"]=y[tr].mean()
@@ -172,7 +224,7 @@ def fit_spatial(df,progress=lambda msg:None):
         for name in names:
             folds.append(dict(fold=i,model=name,n_train=len(tr),n_test=len(te),
                               test_blocks=len(set(groups[te])),shared_blocks=0,
-                              candidate=(CANDIDATES[name].index(inner[name][0])+1 if name in inner else None),
+                              candidate=(candidates[name].index(inner[name][0])+1 if name in inner else None),
                               inner_winner=chosen,**metrics(y[te],out.loc[te,name])))
     if out.isna().any().any() or set(out.fold)!={1,2,3,4,5}:
         raise RuntimeError("Missing held-out predictions")
@@ -181,9 +233,9 @@ def fit_spatial(df,progress=lambda msg:None):
         scores=metrics(y,out[name].to_numpy())
         scores["fold_rmse_sd"]=float(np.std([k["rmse"] for k in folds if k["model"]==name],ddof=1))
         results.append(dict(model=name,**scores))
-    winner=min((r for r in results if r["model"] in CANDIDATES),key=lambda r:r["rmse"])["model"]
+    winner=min((r for r in results if r["model"] in candidates),key=lambda r:r["rmse"])["model"]
     progress(f"Refitting {winner} on all rows")
-    best=tuned(a,y,groups,allrows,5,trace,"final")
+    best=tuned(a,y,groups,allrows,5,trace,"final",candidates)
     missing=medians(a)
     fitted=estimator(winner,best[winner][0]).fit(fill(a,missing),y)
     ranges={key:[float(df[key].min()),float(df[key].max())] for key in NUMERIC if df[key].notna().any()}

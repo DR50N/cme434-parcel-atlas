@@ -1,14 +1,18 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
-**Parcel Atlas · Karabük Province, Türkiye · Field inference 1.1.0**
+**Parcel Atlas · Karabük Province, Türkiye · Field model and update lab 1.2.0**
 
 CME434 Geographic Information Systems, Karabük University · Department of Computer Engineering
 
-**Osamah Abdullah Omar Al Kubati**
+**Osamah Abdullah Omar Al Kubati** · Student number 2110213617
 
 Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
 [Source repository](https://github.com/DR50N/cme434-parcel-atlas) · [Geographic data and licences](docs/SOURCES.md)
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25493825.svg)](https://doi.org/10.5281/zenodo.25493825)
+
+This DOI links all versions. Use the version-specific DOI on Zenodo when citing an individual release.
 
 ## Trained model
 
@@ -17,6 +21,14 @@ Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 Choose a point in Karabük, enter a lot profile and compare an asking price with the R05 Log Ridge estimate. The model learned from 184 provisionally screened asking prices. The public app uses fixed coefficients and open geographic layers. It accepts three zoning categories and excludes private listings and parcel boundaries. Use hypothetical inputs. The hosting provider receives your request.
 
 The public grid differs from the study grid. Private validation scores do not establish public map accuracy. Review the coverage warning before interpreting a result. This research tool does not provide official appraisals. The free service may take time to wake up.
+
+## Try the public workflow
+
+1. Filter the 72 generated offers by zone, budget, size and price class. Select a marker or ranked row. The price map uses the chosen zone for a reference lot. Coverage describes geographic support for R05.
+2. Enter a hypothetical asking price and change park or transit distance. Export an estimate, the filtered offers or a map.
+3. Under Model updates, download the template files or try both templates. Review the new version, date, map and scores. Restore R05 when finished. The comparison measures performance on synthetic data only.
+
+[Reproduce the four-family study](docs/STUDY.md) · [Service setup and update method](field/README.md)
 
 ## Separate simulation and retraining workflow
 
@@ -52,7 +64,7 @@ Open http://127.0.0.1:8458/ on the same computer. Check `/health` for mode `simu
 
 1. Open **Data lab** in a direct session. Use **Demo · CSV** under new listings, then validate and train. The expected change is S01 with 420 examples to S02 with 432. Compare the scores, version date, price map and median-normalised index. Download a result.
 2. Restore the baseline. Switch to feature corrections, download **Demo · GeoJSON** and repeat. Three examples change and the count stays at 420. Restore the baseline again.
-3. Use only generated examples. Uploads go to the Python server. Session updates are temporary. Never upload real ads, personal details or private coordinates. The hosted version accepts feature corrections labelled `simulation` only.
+3. Use only generated examples. Uploads go to the Python server. Session updates are temporary. Never upload real ads, personal details or private coordinates. This separate simulator accepts feature corrections labelled `simulation` only.
 
 The [deployment guide](docs/HOSTING.md) describes the isolated build, HTTPS session requirements, health checks and release verification.
 
@@ -63,6 +75,8 @@ The [deployment guide](docs/HOSTING.md) describes the isolated build, HTTPS sess
 - [Validation](docs/VERIFICATION.md) covers the reference checks and differences from the private classroom analysis. Run `python -m pytest -q` in the [review environment](requirements-review.txt) after building the example.
 - Run `python -m tools.print_atlas --dest ../map-plates` for the A3 atlas. The local run produces the regression CSV, GeoPackage, GeoJSON, Shapefile, price and index GeoTIFFs, spatial diagnostics, fold and tuning records and SHAP contributions.
 
-## Field and release status
+## Scope and licences
 
-This software uses a separate OpenStreetMap boundary and Copernicus surface model. An authenticated Earth Engine session confirmed the four scenes and dated RGB map for the classroom grid. This open build uses a different grid and the AWS mosaic. The field study still requires 300 or more qualifying manual entries, a matched geographic stack and separate model validation. See [course alignment](docs/COURSE_ALIGNMENT.md) and [release boundaries](docs/RELEASE.md). AI assistance supported implementation, documentation and testing. No assisted leads were used as model observations. The MIT licence applies to original code. Geographic layers, library code and fonts retain their [specific terms](data/display/NOTICE.md).
+The field study located 297 of 303 advertisements and screened 184 for exploratory modelling. Six locations remain unresolved. Public training examples cannot reproduce private scores. The original classroom layers differ from this open grid. Earlier deployment and verification notes in docs describe the separate simulator unless marked otherwise.
+
+AI assistance supported implementation, documentation and testing. The MIT licence covers original code. Geographic layers, library code and fonts retain their [specific terms](data/display/NOTICE.md).

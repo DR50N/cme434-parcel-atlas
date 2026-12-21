@@ -8,7 +8,7 @@ Use Python 3.12 in a clean virtual environment.
 
 ```sh
 python -m pip install -r field/requirements.txt
-python -m unittest field.test_public
+python -m unittest field.test_public field.test_lab
 python -m field.server
 ```
 
@@ -20,6 +20,12 @@ The numerical export combines the fitted standardization and regression coeffici
 
 The public 160 m grid uses the existing open layers described in [the source notes](../docs/SOURCES.md). At 152,395 shared centres the median absolute relative difference from the private reference map was 5.1% and the 90th percentile was 14.5%. The original nested spatial R² of 0.770 and RMSE of 2,029 TL/m² describe validation with private inputs. They do not establish accuracy for this public grid. Coarse coverage uses 10 km blocks with at least five observations and water and terrain checks. It never returns distances to private samples.
 
-Only the fixed model and public grid are served. The original simulation remains separate for upload and retraining exercises. Do not upload private listing evidence. The public package cannot reconstruct the training register.
+## Model updates and privacy
 
-Guidance only. This is not an official appraisal by a licensed valuation expert.
+The private register never enters this application. The 72 generated offers and the 36 synthetic benchmark cases occupy disjoint public cells. A seeded generator chooses supported cells and perturbs R05 totals. These examples illustrate interaction and cannot establish accuracy against real sales. The initial R05 model is unchanged.
+
+Upload hypothetical labels, access measurements or both. Each update starts from R05. Features replace distances at the selected cells. The server regresses the residual log unit price on a constant and centred easting and northing scaled by 30 km. The ridge penalty of 15 also applies to the intercept. Labels come from the uploaded file or, for feature-only changes, the 72 generated examples. The server adds the fitted correction to the R05 log prediction, then recomputes rates, zone-specific medians, indices and offer rankings. The estimate panel also reports a Konut reference index. Scores use the same separate generated test set for both models.
+
+No accounts or persistent training storage are needed. The tab resends its update for each calculation. Restore or reload to clear it. Never send private records. For CSV use the exact template headers. GeoJSON uses Point features in WGS84 longitude and latitude with the remaining fields as properties. Do not add identification or contact fields.
+
+The original simulation remains separate for full model rebuilds. Guidance only. This is not an official appraisal by a licensed valuation expert.

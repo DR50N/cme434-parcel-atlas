@@ -1,3 +1,9 @@
+# Parcel Atlas 1.2.0
+
+Parcel Atlas 1.2.0 uses an R05 Log Ridge model trained on 184 screened asking prices in Karabük. The public service combines open geography with synthetic offers, location and price comparisons, scenario testing, temporary ridge updates and exports. The offline research workflow compares four models using spatial cross-validation. Private listings are excluded.
+
+[Open the service](https://cme434-parcel-atlas.onrender.com/) · [Replication guide](docs/STUDY.md)
+
 # Parcel Atlas 1.1.0
 
 Parcel Atlas 1.1.0 serves a Log Ridge model fitted to 184 provisionally screened Karabük asking prices. The public map uses open geographic inputs at 160 m resolution. Private observations are excluded. The separate simulation supports retraining with generated offers. Research use only. Public grid accuracy has not been independently established.

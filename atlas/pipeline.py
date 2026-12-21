@@ -91,8 +91,8 @@ def save_grid(geo,grid,folder,summary):
                             median_tl_m2=grid["median"],model=summary["winner"])
 
 
-def build(geo, df, mode="simulation", version=1, folder=None, progress=print):
-    if mode not in ("simulation","private"):
+def build(geo, df, mode="simulation", version=1, folder=None, progress=print, *, include_ridge=False):
+    if mode not in ("simulation","private","exploratory"):
         raise Invalid("Unknown data mode.")
     if mode=="private" and len(df)<300:
         raise Invalid("Do not present an undersized private cohort as a course result.")
@@ -100,7 +100,7 @@ def build(geo, df, mode="simulation", version=1, folder=None, progress=print):
     prefix="S" if mode=="simulation" else "P"
     df["sample_id"]=[f"{prefix}{i:04}" for i in range(1,len(df)+1)]
     df["data_mode"]=mode
-    model,info,cv,tuning=fit_spatial(df,progress)
+    model,info,cv,tuning=fit_spatial(df,progress,include_ridge=include_ridge)
     progress("Calculating global and local Moran statistics")
     xy=df[["x","y"]].to_numpy()
     y=df[LABEL].to_numpy()
