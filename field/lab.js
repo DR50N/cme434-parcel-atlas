@@ -17,12 +17,12 @@ function choose(r){
  $('picked').textContent=r.id+' · '+(r.id.startsWith('S')?'Generated example':'Your upload')+' · '+r.verdict;
  quote();$('picked').scrollIntoView({block:'nearest'});
 }
-function pickMarker(e){
+function pickMarker(x,y){
  if(coverage)return false;
  const {ox,oy,scale}=view;
  let best,dist=20;
  for(const r of visible){
-  const d=Math.hypot(e.offsetX*2-ox-(r.col+.5)*scale,e.offsetY*2-oy-(r.row+.5)*scale);
+  const d=Math.hypot(x-ox-(r.col+.5)*scale,y-oy-(r.row+.5)*scale);
   if(d<dist){dist=d;best=r}
  }
  if(best)choose(best);
