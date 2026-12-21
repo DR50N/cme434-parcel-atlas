@@ -1,3 +1,9 @@
+# Parcel Atlas 1.1.0
+
+Parcel Atlas 1.1.0 serves a Log Ridge model fitted to 184 provisionally screened Karabük asking prices. The public map uses open geographic inputs at 160 m resolution. Private observations are excluded. The separate simulation supports retraining with generated offers. Research use only. Public grid accuracy has not been independently established.
+
+[Live application](https://cme434-parcel-atlas.onrender.com/) · [Model limitations and installation](field/README.md)
+
 # Parcel Atlas for Karabük · Simulation edition 1.0.0
 
 This academic software demonstrates GIS and machine learning methods for land valuation in Karabük Province, Türkiye. All 420 example offers, their dates and prices are generated. The geographic data come from documented public sources. No verified advertisements or private field records are distributed.

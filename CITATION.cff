@@ -1,15 +1,15 @@
 cff-version: 1.2.0
 type: software
-message: "Please cite this software when using the simulation."
+message: "Please cite this software when using Parcel Atlas."
 title: "A GIS and ML-Based Land Parcel Valuation System for Decision Support"
 authors:
   - family-names: "Al Kubati"
     given-names: "Osamah Abdullah Omar"
     affiliation: "Karabük University"
-version: "1.0.0"
+version: "1.1.0"
 license: MIT
 repository-code: "https://github.com/DR50N/cme434-parcel-atlas"
-abstract: "Simulation software for Karabük Province with public geographic layers, 420 generated offers, spatial model validation, SHAP, valuation maps and an interactive Python application. No field observations are distributed. These results cannot establish market value. The classroom Earth Engine experiment uses a different grid. Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab"
+abstract: "Parcel Atlas 1.1.0 serves a Log Ridge model fitted to 184 provisionally screened Karabük asking prices. The public map uses open geographic inputs at 160 m resolution. Private observations are excluded. The separate simulation supports retraining with generated offers. Research use only. Public grid accuracy has not been independently established."
 keywords:
   - "GIS"
   - "spatial regression"

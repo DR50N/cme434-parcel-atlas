@@ -7,15 +7,16 @@
       "affiliation": "Karabük University"
     }
   ],
-  "description": "<p>Simulation software for Karabük Province with public geographic layers, 420 generated offers, spatial model validation, SHAP, valuation maps and an interactive Python application. No field observations are distributed. These results cannot establish market value. The classroom Earth Engine experiment uses a different grid.</p><p>CME434 Geographic Information Systems, Karabük University</p><p>Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab</p><p>Version 1.0.0 is the simulation edition. The MIT licence covers original code only. Geographic data, fonts and bundled software retain their source-specific licences. AI assistance supported development, documentation and testing.</p>",
+  "description": "<p>Parcel Atlas 1.1.0 serves a Log Ridge model fitted to 184 provisionally screened Karabük asking prices. The public map uses open geographic inputs at 160 m resolution. Private observations are excluded. The separate simulation supports retraining with generated offers. Research use only. Public grid accuracy has not been independently established.</p><p>Live application at https://cme434-parcel-atlas.onrender.com/</p><p>CME434 Geographic Information Systems, Karabük University</p><p>Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab</p><p>The MIT licence covers original code only. Geographic data, fonts and bundled software retain their source-specific licences. AI assistance supported development, documentation and testing.</p>",
   "keywords": [
     "GIS",
     "spatial regression",
     "Karabük",
-    "simulation"
+    "simulation",
+    "Log Ridge"
   ],
   "language": "eng",
   "license": "mit",
   "access_right": "open",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

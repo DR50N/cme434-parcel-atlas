@@ -1,14 +1,26 @@
 # A GIS and ML-Based Land Parcel Valuation System for Decision Support
 
-**Parcel Atlas · Karabük Province, Türkiye · Simulation edition 1.0.0**
+**Parcel Atlas · Karabük Province, Türkiye · Field inference 1.1.0**
 
 CME434 Geographic Information Systems, Karabük University · Department of Computer Engineering
 
-**Osamah Abdullah Omar Al Kubati** · Student number 2110213617
+**Osamah Abdullah Omar Al Kubati**
 
 Supervisor: Dr. Öğr. Üyesi Sohaib K. M. Abujayyab
 
 [Source repository](https://github.com/DR50N/cme434-parcel-atlas) · [Geographic data and licences](docs/SOURCES.md)
+
+## Trained model
+
+[Open Parcel Atlas](https://cme434-parcel-atlas.onrender.com/) · [Run the field service locally](field/README.md)
+
+Choose a point in Karabük, enter a lot profile and compare an asking price with the R05 Log Ridge estimate. The model learned from 184 provisionally screened asking prices. The public app uses fixed coefficients and open geographic layers. It accepts three zoning categories and excludes private listings and parcel boundaries. Use hypothetical inputs. The hosting provider receives your request.
+
+The public grid differs from the study grid. Private validation scores do not establish public map accuracy. Review the coverage warning before interpreting a result. This research tool does not provide official appraisals. The free service may take time to wake up.
+
+## Separate simulation and retraining workflow
+
+The following instructions and the root Dockerfile cover the original simulation.
 
 > **Software demonstration with simulated prices.** The geographic layers describe Karabük. The 420 offers, prices and parcel attributes are generated for testing. There are **zero verified advertisements** here. Do not use these estimates for property, tax or planning decisions. This is not an official appraisal by a licensed valuation expert.
 
