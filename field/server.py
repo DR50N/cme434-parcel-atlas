@@ -1,5 +1,5 @@
 """Small stateless WSGI service. No training rows, database, cookies or remote APIs."""
-import csv,hashlib,io,json,math,os
+import base64,csv,hashlib,io,json,math,os
 from pathlib import Path
 import sys
 from .lab import Lab, InputError, encode
@@ -112,6 +112,30 @@ for kind,rows in dict(lab.examples,evaluation=lab.evaluation).items():
     for fmt,mime_type in [('csv','text/csv'),('geojson','application/geo+json')]:
         files[f'/{kind}.{fmt}']=(mime_type+'; charset=utf-8',encode(rows,fmt).encode())
 files['/lab.js']=('text/javascript; charset=utf-8',(HERE/'lab.js').read_bytes())
+# Build once from the same public baseline as /lab. Never embed request data.
+def build_page():
+    def b64(data):
+        return base64.b64encode(data).decode('ascii')
+
+    def digest(text):
+        return b64(hashlib.sha256(text.encode()).digest())
+
+    point=dict(lat=41.19554,lon=32.623115,area=500,zone='Konut',emsal=1,height=9.5)
+    grid=lab.handle({})
+    index=grid.pop('index')
+    data=dict(meta=meta,grid=grid,coverage=b64(files['/support.png'][1]),
+              point=point,estimate=lab.handle(dict(point=point)))
+    payload=json.dumps(data,allow_nan=False,separators=(',',':')).replace('<',r'\u003c')
+    js="(()=>{\n"+'\n'.join((HERE/name).read_text('utf8') for name in ('app.js','lab.js'))+"\n})();"
+    css=(HERE/'style.css').read_text('utf8')+'\n#preview{width:100%;height:auto}#preview:not([hidden])+canvas{display:none}'
+    html=files['/'][1].decode().replace('INDEX_IMAGE',index).replace('ATLAS_DATA',payload)
+    html=html.replace('<!-- atlas-style -->',f'<style>{css}</style>')
+    html=html.replace('<!-- atlas-script -->',f'<script>{js}</script>')
+    policy=f"script-src 'self' 'sha256-{digest(js)}'; style-src 'self' 'sha256-{digest(css)}'; "
+    return (files['/'][0],html.encode()),policy
+
+files['/'],page_policy=build_page()
+
 def app(env,start):
     p=env['PATH_INFO'];method=env['REQUEST_METHOD']
     status='200 OK';mime='application/json'
@@ -132,7 +156,7 @@ def app(env,start):
     else:status='404 Not Found';b=b'{}'
     start(status,[('Content-Type',mime),('Content-Length',str(len(b))),('Cache-Control','no-store'),
         ('Referrer-Policy','no-referrer'),('X-Content-Type-Options','nosniff'),
-        ('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")])
+        ('Content-Security-Policy',page_policy+"default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")])
     return [] if method=='HEAD' else [b]
 if __name__=='__main__':
     serve(app,host='0.0.0.0' if os.environ.get('RENDER') else '127.0.0.1',port=int(os.environ.get('PORT','8462')),

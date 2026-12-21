@@ -67,16 +67,21 @@ function renderScores(r){
   $('scores').textContent+='\nUpload labels in at least three different 8 km blocks for spatial validation.';
  }
 }
-async function refresh(next,starting=false){
+async function refresh(next,initial=null){
  const id=++requestId;
  $('status').textContent='Checking inputs and computing the map…';
  for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=true;
  try{
-  const res=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},signal:starting?AbortSignal.timeout(30000):undefined,body:JSON.stringify({uploads:next,band:$('band').value,zone:$('zone').value||'Konut'})});
-  const r=await res.json();
-  if(!res.ok)throw new Error(r.error);
+  let r=initial?.grid;
+  if(!initial){
+   const res=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploads:next,band:$('band').value,zone:$('zone').value||'Konut'})});
+   r=await res.json();
+   if(!res.ok)throw new Error(r.error);
+  }
   await Promise.all(['index','price'].map(async k=>{
-   const img=new Image();img.src='data:image/png;base64,'+r[k];await img.decode();r[k+'Img']=img;
+   const img=new Image();
+   img.src=initial&&k==='index'?$('preview').src:'data:image/png;base64,'+r[k];
+   await img.decode();r[k+'Img']=img;
   }));
   if(id!==requestId)return;
   r.band=$('band').value;
@@ -85,17 +90,18 @@ async function refresh(next,starting=false){
   $('active').textContent=r.version+' · '+(r.training?'TEMPORARY UPDATE':'FIELD MODEL')+' · '+r.date;
   $('reference').textContent='Map · 500 m² '+r.zone+' · Emsal 1 · height 9.5 m · median '+fmt(r.median)+' TL/m². Grid filter affects both value maps only. Offer filters apply to dots. The lot form estimates a single site.';
   $('status').textContent=r.training?'Update active for this tab. Restore R06 to discard it.':'R06 baseline active.';
+  if(initial)$('preview').hidden=true;
   renderScores(r);filter();unpick();
   if(mode==='rates')ratesView();else show(false);
-  await quote();
+  await quote(null,initial);
  }catch(err){
-  if(starting)throw err;
+  if(initial)throw err;
   $('band').value=current?.band||'';
   $('zone').value=current?.filterZone||'';
   $('status').textContent=err.message+' No changes applied.';
   if(!current)$('legend').textContent='Unable to load examples. Reload to try again.';
  }finally{
-  if(!starting&&id===requestId)for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=false;
+  if(!initial&&id===requestId)for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=false;
  }
 }
 for(const k of filterKeys.slice(1))$(k).oninput=filter;

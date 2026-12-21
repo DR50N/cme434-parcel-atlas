@@ -37,16 +37,21 @@ function show(flag){
  paint()
 }
 function clear(){version++;exportData=null;$('save').hidden=true;answer.textContent='';selected=null;paint()}
-async function quote(cell){
+async function quote(cell,initial){
  if(!m||!form.reportValidity())return;
  const data={};
  for(const [k,v] of new FormData(form))if(v!=='')data[k]=k==='zone'?v:Number(v);
  if(cell){delete data.lon;delete data.lat;Object.assign(data,cell)}
  clear();const seq=version;answer.textContent='Calculating…';
  try{
-  const resp=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({point:data,uploads})});
-  const r=await resp.json();if(seq!==version)return;
-  if(!resp.ok)throw new Error(r.error);
+  let r;
+  if(initial && JSON.stringify(data)===JSON.stringify(initial.point)){
+   r=initial.estimate;
+  }else{
+   const resp=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({point:data,uploads})});
+   r=await resp.json();if(seq!==version)return;
+   if(!resp.ok)throw new Error(r.error);
+  }
   selected=r;
   if(cell){form.elements.lat.value=r.lat.toFixed(6);form.elements.lon.value=r.lon.toFixed(6)}
   const rate=document.createElement('strong');rate.textContent=fmt(r.unit)+' TL/m²';answer.replaceChildren(rate);
@@ -67,63 +72,44 @@ $('plus').onclick=()=>{if(!m)return;if(selected)focus=[selected.col+.5,selected.
 $('minus').onclick=()=>{if(!m)return;zoom=Math.max(1,zoom/2);if(zoom===1)reset();else paint()};
 $('price').onclick=()=>m&&show(false);
 window.addEventListener('resize',paint);
-// Both deferred scripts must have evaluated before paint() calls drawOffers().
 const startupControls=['price','rates','support','reset','plus','minus','zone','band','train','demo','restore','clearFilters','exportMap','exportList'];
 function lockStartup(locked){
  for(const key of startupControls)$(key).disabled=locked;
  form.querySelector('button.primary').disabled=locked;
 }
 lockStartup(true);
-async function loadCoverage(){
+async function loadCoverage(src){
  $('support').disabled=true;
- $('coverageStatus').textContent='Loading coverage…';
- for(let i=0;i<3;i++){
-  try{
-   const img=new Image();
-   const res=await fetch('/support.png',{cache:'no-store',signal:AbortSignal.timeout(15000)});
-   if(!res.ok)throw Error('Coverage unavailable');
-   const reader=new FileReader();
-   const loaded=new Promise((resolve,reject)=>{reader.onload=resolve;reader.onerror=reject});
-   reader.readAsDataURL(await res.blob());await loaded;
-   img.src=reader.result;await img.decode();
-   layers[1]=img;$('coverageStatus').textContent='';
-   $('support').disabled=false;return;
-  }catch(e){
-   if(i<2)await new Promise(resolve=>setTimeout(resolve,750*(i+1)));
-  }
- }
- $('coverageStatus').textContent='Coverage unavailable. Select Coverage to retry.';
- $('support').disabled=false;
+ try{
+  const img=new Image();img.src=src;await img.decode();
+  layers[1]=img;$('coverageStatus').textContent='';
+ }catch{
+  $('coverageStatus').textContent='Coverage unavailable. Select Coverage to retry.';
+ }finally{$('support').disabled=false}
 }
-$('support').onclick=()=>layers[1].naturalWidth?show(true):loadCoverage().then(()=>{if(layers[1].naturalWidth)show(true)});
+$('support').onclick=async()=>{
+ if(!layers[1].naturalWidth)await loadCoverage('/support.png');
+ if(layers[1].naturalWidth)show(true);
+};
 async function startMap(){
  $('retryMap').hidden=true;
- if(typeof refresh!=='function'){
-  $('legend').textContent='Map script unavailable. Reload to reconnect.';
-  $('retryMap').onclick=()=>location.reload();$('retryMap').hidden=false;return;
+ try{
+  const initial=JSON.parse($('atlas-data').textContent);
+  m=initial.meta;
+  $('zone').value=$('band').value='';
+  reset();
+  await refresh({},initial);
+  lockStartup(false);
+  $('exportList').disabled=!visible.length;
+  loadCoverage('data:image/png;base64,'+initial.coverage);
+ }catch(error){
+  console.warn('Map initialization failed',error.name,error.message);
+  m=null;view=null;lockStartup(true);
+  $('preview').hidden=false;
+  $('legend').textContent='Static Konut index (blue to red). Interactive map could not start.';
+  $('status').textContent='Reload to restore interactive estimates.';
+  $('retryMap').hidden=false;
  }
- for(let attempt=1;attempt<=3;attempt++){
-  lockStartup(true);
-  $('legend').textContent=attempt===1?'Loading the public grid…':'Reconnecting to the map · attempt '+attempt+' of 3…';
-  try{
-   const res=await fetch('/health',{cache:'no-store',signal:AbortSignal.timeout(30000)});
-   if(!res.ok)throw Error('Map service returned '+res.status);
-   const info=await res.json();
-   if(!info.ok||!info.width||!info.height||!Array.isArray(info.towns)||!Array.isArray(info.palette))throw Error('Missing grid metadata');
-   m=info;reset();
-   await refresh({},true);
-   lockStartup(false);
-   $('exportList').disabled=!visible.length;
-   loadCoverage();return;
-  }catch(error){
-   console.warn('Map startup attempt',attempt,error.message);
-   m=null;view=null;lockStartup(true);
-   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,1000*attempt));
-  }
- }
- $('legend').textContent='Unable to reach the map service. Check your connection and retry.';
- $('status').textContent='Waiting for the map service.';
- $('retryMap').hidden=false;
 }
-$('retryMap').onclick=startMap;
+$('retryMap').onclick=()=>location.reload();
 document.addEventListener('DOMContentLoaded',startMap,{once:true});
