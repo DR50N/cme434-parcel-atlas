@@ -7,6 +7,7 @@
 <label>Budget · TL<input id="budget" type="number" min="0" placeholder="No limit"></label>
 <label>Minimum m²<input id="low" type="number" min="0" placeholder="0"></label>
 <label>Maximum m²<input id="high" type="number" min="0" placeholder="No limit"></label>
+<label>Grid · TL/m²<select id="band"><option value="">All rates</option><option value="0">Below 400</option><option value="1">400 to &lt;800</option><option value="2">800 to &lt;1,500</option><option value="3">1,500 to &lt;3,000</option><option value="4">3,000 to &lt;6,000</option><option value="5">6,000+</option></select></label>
 </div><p id="legend">Loading the public grid…</p><canvas id="map" aria-label="Karabük map. Choose a site here or enter its coordinates in the form."></canvas>
 <div class="row"><small>UTM 36N · 160 m cells</small><button id="reset">Reset view</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div>
 <p id="reference"></p><small>© OpenStreetMap contributors · ODbL · Modified Copernicus Sentinel data 2026 and DEM · ESA WorldCover 2021. <a href="https://github.com/DR50N/cme434-parcel-atlas/blob/main/docs/SOURCES.md">Sources and licences</a></small>
@@ -39,7 +40,7 @@
 <p>1–100 points per file, up to 60 KB. Use WGS84 longitude then latitude. Each point must occupy a different 160 m cell within its file. Use the template column names.</p>
 <div class="row"><button id="train" class="primary">Validate and retrain</button><button id="demo">Try both templates</button></div>
 <p role="status" id="status"></p><div id="scores"></div>
-<p>The server fits a ridge regression to differences between supplied log prices and R05 estimates. Feature-only updates use the 72 synthetic offers as labels. The comparison uses the same 36 separate generated examples before and after. It tests the update process and cannot measure market accuracy. The original private fit stays unchanged.</p></article>
+<p>The server refits the intercept and all 26 public Log Ridge coefficients. R05 anchors the fit when data are sparse. Upload labels in three or more 8 km blocks to compare estimates on withheld blocks. Feature-only changes use 72 generated offers. The separate 36-example benchmark tests software behaviour only. Neither score establishes market accuracy. Restore R05 to discard the new fit.</p></article>
 <article><h2>How to read the estimate</h2><p>Log Ridge was fitted on 184 screened asking prices in December 2026. Nested spatial validation on the original study layers gave R² 0.770 and RMSE 2,029 TL/m². Those scores describe the private study. With open geographic inputs, the median absolute change across shared grid centres was 5.1% for the reference profile. A change in access is a hypothetical comparison, not a causal effect.</p>
 <p>The listing search uses synthetic examples. Only zoning groups with at least 40 examples are available. “Fair” means within ±15% of the model estimate. The server processes requests in memory. This tab sends active examples again when recalculating. Reload to clear them. No original listing records are published. Use approximate locations only.</p>
 <b>Guidance only. This is not an official appraisal by a licensed valuation expert.</b></article>

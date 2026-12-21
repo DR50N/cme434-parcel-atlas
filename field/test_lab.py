@@ -56,3 +56,56 @@ class UpdateTests(unittest.TestCase):
     def test_no_public_rows(self):
         self.assertEqual(set(r['id'][0] for r in lab.handle({})['items']),{'S'})
         self.assertFalse(any(p in files for p in ('/ridge.json','/api/parcels','/data')))
+
+    def test_regularized_refit(self):
+        import numpy as np
+        rows=lab.examples['listings']
+        X,y,blocks=lab.design(rows,{})
+        b,w=lab.solve(X,y)
+        self.assertEqual(len(w),26)
+        self.assertGreater(np.count_nonzero(abs(w-lab.prior)>1e-9),20)
+        # Independent least-squares solution including the regularization rows.
+        design=np.column_stack((np.ones(len(y)),(X-lab.reference)/lab.scale))
+        rhs=np.log1p(y)-lab.s.M['bias']-X@lab.prior
+        delta=np.linalg.lstsq(np.vstack([design,np.sqrt(15)*np.eye(27)]),
+                              np.r_[rhs,np.zeros(27)],rcond=None)[0]
+        np.testing.assert_allclose(b+X@w,lab.s.M['bias']+X@lab.prior+design@delta)
+        fit,_=lab.train({'listings':self.template('listings','csv')})
+        np.testing.assert_allclose([lab.s.quote(r,fit)['unit'] for r in rows],
+                                   lab.s.amount(b+X@w),rtol=1e-6)
+
+    def test_spatial_validation(self):
+        rows=lab.examples['listings']
+        self.assertIsNone(lab.validate(rows[:2],{}))
+        r=lab.validate(rows,{})
+        self.assertEqual(r['n'],12)
+        self.assertEqual(r['folds'],5)
+        self.assertGreaterEqual(r['blocks'],5)
+        self.assertGreater(r['after']['rmse'],0)
+        const=[dict(v,ask=v['area']*1000) for v in rows]
+        self.assertIsNone(lab.validate(const,{})['after']['r2'])
+
+    def test_map_classes(self):
+        import base64
+        import numpy as np
+        from PIL import Image
+        def mask(r,k):
+            return np.asarray(Image.open(io.BytesIO(base64.b64decode(r[k]))))[:,:,3]>0
+        base=lab.handle({})
+        counts=np.zeros_like(mask(base,'price'),dtype=int)
+        for band in range(6):
+            r=lab.handle({'band':str(band)})
+            self.assertEqual(r['median'],base['median'])
+            np.testing.assert_array_equal(mask(r,'price'),mask(r,'index'))
+            counts+=mask(r,'price')
+        np.testing.assert_array_equal(counts,mask(base,'price'))
+        self.assertEqual(self.post({'band':'6'})[0],400)
+        updated=lab.handle({'uploads':{'listings':self.template('listings','csv')}})
+        self.assertRegex(updated['version'],r'^R05\+1\.3\.0-[a-f0-9]{12}$')
+
+    def test_extra_geojson_metadata_rejected(self):
+        for level in range(3):
+            doc=json.loads(self.template('listings','geojson'))
+            feature=doc['features'][0]
+            [doc,feature,feature['geometry']][level]['extra']='unexpected'
+            self.assertEqual(self.post({'uploads':{'listings':json.dumps(doc)}})[0],400)

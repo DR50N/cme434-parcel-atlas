@@ -51,44 +51,53 @@ function ratesView(){
  $('legend').textContent='TL/m² · fixed price breaks across zones and versions. k = thousand.';paint();
 }
 function renderScores(r){
- const score=x=>'R² '+x.r2.toFixed(3)+' · RMSE '+fmt(x.rmse)+' TL/m²';
+ const score=x=>'R² '+(x.r2===null?'undefined (constant rates)':x.r2.toFixed(3))+' · RMSE '+x.rmse.toFixed(4)+' TL/m²';
  $('scores').textContent='Synthetic benchmark · 36 examples\nR05 · 2026-12-21   '+score(r.before)
   +(r.training?'\n'+r.version+' · '+r.date+'   '+score(r.after)+' · '+r.training+' update labels':'');
+ if(r.cv){
+  const v=r.cv;
+  $('scores').textContent+='\nUploaded examples · '+v.n+' rows · '+v.blocks+' spatial blocks · '+v.folds+' folds'
+   +'\nR05 before   '+score(v.before)+'\nRefitted on other blocks   '+score(v.after);
+ }else if(r.training){
+  $('scores').textContent+='\nUpload labels in at least three different 8 km blocks for spatial validation.';
+ }
 }
 async function refresh(next){
  const id=++requestId;
  $('status').textContent='Checking inputs and computing the map…';
- for(const k of ['train','demo','restore','zone','clearFilters'])$(k).disabled=true;
+ for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=true;
  try{
-  const res=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploads:next,zone:$('zone').value||'Konut'})});
+  const res=await fetch('/lab',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploads:next,band:$('band').value,zone:$('zone').value||'Konut'})});
   const r=await res.json();
   if(!res.ok)throw new Error(r.error);
   await Promise.all(['index','price'].map(async k=>{
    const img=new Image();img.src='data:image/png;base64,'+r[k];await img.decode();r[k+'Img']=img;
   }));
   if(id!==requestId)return;
+  r.band=$('band').value;
   r.filterZone=$('zone').value;
   current=r;uploads=next;m.median=r.median;
   $('active').textContent=r.version+' · '+(r.training?'TEMPORARY UPDATE':'FIELD MODEL')+' · '+r.date;
-  $('reference').textContent='Map · 500 m² '+r.zone+' · Emsal 1 · height 9.5 m · median '+fmt(r.median)+' TL/m². Offer filters apply to dots. The lot form estimates a single site.';
+  $('reference').textContent='Map · 500 m² '+r.zone+' · Emsal 1 · height 9.5 m · median '+fmt(r.median)+' TL/m². Grid filter affects both value maps only. Offer filters apply to dots. The lot form estimates a single site.';
   $('status').textContent=r.training?'Update active for this tab. Restore R05 to discard it.':'R05 baseline active.';
   renderScores(r);filter();unpick();
   if(mode==='rates')ratesView();else show(false);
   await quote();
  }catch(err){
+  $('band').value=current?.band||'';
   $('zone').value=current?.filterZone||'';
   $('status').textContent=err.message+' No changes applied.';
   if(!current)$('legend').textContent='Unable to load examples. Reload to try again.';
  }finally{
-  if(id===requestId)for(const k of ['train','demo','restore','zone','clearFilters'])$(k).disabled=false;
+  if(id===requestId)for(const k of ['train','demo','restore','zone','band','clearFilters'])$(k).disabled=false;
  }
 }
 for(const k of filterKeys.slice(1))$(k).oninput=filter;
-$('zone').onchange=()=>refresh(uploads);
-$('clearFilters').onclick=()=>{for(const k of filterKeys)$(k).value='';refresh(uploads)};
+$('band').onchange=$('zone').onchange=()=>refresh(uploads);
+$('clearFilters').onclick=()=>{for(const k of [...filterKeys,'band'])$(k).value='';refresh(uploads)};
 $('rates').onclick=ratesView;
 $('restore').onclick=()=>{
- for(const k of [...filterKeys,'listings','features'])$(k).value='';
+ for(const k of [...filterKeys,'band','listings','features'])$(k).value='';
  form.reset();reset();show(false);refresh({});
 };
 async function upload(demo){

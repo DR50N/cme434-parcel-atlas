@@ -1,3 +1,9 @@
+# Parcel Atlas 1.3.0
+
+Refit the public Log Ridge coefficients and intercept with a penalty toward R05. Compare held-out blocks for hypothetical uploads and view the separate synthetic benchmark at higher precision. Filter both maps by predicted price range while retaining the full-zone median. Temporary model IDs include the release version. The underlying field fit is unchanged. The release contains no private listing records.
+
+[Hosted application](https://cme434-parcel-atlas.onrender.com/) · [Methods](field/README.md)
+
 # Parcel Atlas 1.2.0
 
 Parcel Atlas 1.2.0 uses an R05 Log Ridge model trained on 184 screened asking prices in Karabük. The public service combines open geography with synthetic offers, location and price comparisons, scenario testing, temporary ridge updates and exports. The offline research workflow compares four models using spatial cross-validation. Private listings are excluded.

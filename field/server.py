@@ -42,18 +42,18 @@ towns=[]
 for town in json.loads((LAY/'towns.geojson').read_text('utf8'))['features']:
     u,v=to_xy.transform(*town['geometry']['coordinates'])
     towns.append([town['properties']['place'],(u-xmin)/step+.5,(ymax-v)/step+.5])
-def attr(zone='Konut',area=500,emsal=1,gabari=9.5):
-    return (W[zone]+W['area_m2']*math.log1p(float(np.float32(area)))+
-            W['emsal']*float(np.float32(emsal))+W['gabari_m']*float(np.float32(gabari)))
+def attr(zone='Konut',area=500,emsal=1,gabari=9.5,weights=W):
+    return (weights[zone]+weights['area_m2']*math.log1p(float(np.float32(area)))+
+            weights['emsal']*float(np.float32(emsal))+weights['gabari_m']*float(np.float32(gabari)))
 def amount(v):return np.maximum(1,np.expm1(v))
 rates=amount(base+attr())
 med=float(np.median(rates))
 indices=rates*100/med
 palette=['#183f63','#247f92','#7db9ad','#efe1b4','#e59657','#ac412c']
-def png(colors,classes):
+def png(colors,classes,mask=None):
     rgba=np.zeros((height,width,4),np.uint8)
     rgba[rr,cc,:3]=np.array([list(bytes.fromhex(s[1:])) for s in colors],dtype=np.uint8)[classes]
-    rgba[rr,cc,3]=255
+    rgba[rr,cc,3]=255 if mask is None else mask.astype(np.uint8)*255
     b=io.BytesIO()
     Image.fromarray(rgba).save(b,'PNG')
     return b.getvalue()
@@ -84,18 +84,19 @@ def quote(d,fit=None):
     area=number(d,'area',1,1000000)
     e=number(d,'emsal',0,10)
     h=number(d,'height',0,100)
-    log=base[i]+attr(zone,area,e,h)
+    weights=fit['weights'] if fit else W
+    surface=fit['surface'] if fit else base
+    log=surface[i]+attr(zone,area,e,h,weights)
     park,transit=float(a[i,names.index('park_m')]),float(a[i,names.index('transit_m')])
     index=float(indices[i])
     if fit:
-        log+=fit['shift'][i]
         park,transit=fit['features'].get(i,(park,transit))
-        index=float(amount(base[i]+attr()+fit['shift'][i])*100/fit['median'])
+        index=float(amount(surface[i]+attr(weights=weights))*100/fit['median'])
     rate=float(amount(log));total=area*rate
     for key in ('park','transit'):
         if key in d:
             k=key+'_m'
-            log+=W[k]*(math.log1p(number(d,key,0,100000))-math.log1p(park if key=='park' else transit))
+            log+=weights[k]*(math.log1p(number(d,key,0,100000))-math.log1p(park if key=='park' else transit))
     gap=100*(number(d,'ask',1,1e12)/total-1) if 'ask' in d else None
     lon,lat=to_ll.transform(float(x[i]),float(y[i]))
     warnings=[]

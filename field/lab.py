@@ -25,12 +25,12 @@ def parse(text, kind):
     text = text.lstrip('\ufeff').strip()
     if text.startswith('{'):
         doc = json.loads(text)
-        if doc.get('type')!='FeatureCollection' or not isinstance(doc.get('features'),list):
+        if set(doc)!={'type','features'} or doc.get('type')!='FeatureCollection' or not isinstance(doc.get('features'),list):
             raise InputError('Expected a GeoJSON FeatureCollection.')
         rows = []
         for n,f in enumerate(doc['features'],1):
             geom=f.get('geometry') if isinstance(f,dict) else None
-            if not isinstance(geom,dict) or geom.get('type')!='Point' or f.get('type')!='Feature':
+            if not isinstance(geom,dict) or set(f)!={'type','geometry','properties'} or set(geom)!={'type','coordinates'} or geom.get('type')!='Point' or f.get('type')!='Feature':
                 raise InputError(f'Row {n}: use a Point geometry.')
             coords=geom.get('coordinates')
             props=f.get('properties')
@@ -89,8 +89,15 @@ class Lab:
         self.test=self.sample[72:108]
         self.examples={'listings':self.sample[108:],
                        'features':[dict(lon=r['lon'],lat=r['lat'],park=80,transit=200) for r in self.browse[:8]]}
-        self.xy=np.column_stack(((s.x-s.x.mean())/30000,(s.y-s.y.mean())/30000))
+        self.keys=s.names[2:-1]+['area_m2','emsal','gabari_m']+s.M['zones']
+        # Fixed public scales keep validation independent of withheld labels.
+        scale=[max(float(np.std(s.tr(k,s.a[:,j].astype(float)))),.01)
+               for j,k in enumerate(s.names[2:-1],2)]
+        self.scale=np.array(scale+[1.,1.,6.]+[1.]*len(s.M['zones']))
+        self.prior=np.array([s.W[k] for k in self.keys])
+
         self.holdout={self.cell(r) for r in self.test}
+        self.reference=self.design(self.browse,{})[0].mean(axis=0)
         self.before=self.score(None)
 
     def cell(self,r):
@@ -102,6 +109,51 @@ class Lab:
         p=np.array([self.s.quote(r,fit)['unit'] for r in self.test])
         e=np.mean((p-y)**2)
         return dict(rmse=float(np.sqrt(e)),r2=float(1-e/np.var(y)))
+
+    def design(self,rows,features):
+        s=self.s
+        values=[]
+        blocks=[]
+        for row in rows:
+            i=self.cell(row)
+            blocks.append((int(s.x[i]//8000),int(s.y[i]//8000)))
+            obs=dict(zip(s.names[2:-1],map(float,s.a[i,2:-1])))
+            if i in features:obs['park_m'],obs['transit_m']=features[i]
+            obs.update(area_m2=row['area'],emsal=row['emsal'],gabari_m=row['height'])
+            obs.update({k:float(k==row['zone']) for k in s.M['zones']})
+            values.append([s.tr(k,obs[k]) for k in self.keys])
+        return np.array(values),np.array([r['ask']/r['area'] for r in rows]),blocks
+
+    def solve(self,X,y):
+        # Minimize squared log error plus a ridge penalty centred on R05.
+        weight=15.
+        residual=np.log1p(y)-self.s.M['bias']-X@self.prior
+        # Use a fixed reference profile to decorrelate the intercept and predictors.
+        ref=self.reference
+        scaled=(X-ref)/self.scale
+        design=np.column_stack((np.ones(len(y)),scaled))
+        delta=np.linalg.solve(design.T@design+weight*np.eye(design.shape[1]),design.T@residual)
+        diff=delta[1:]/self.scale
+        return self.s.M['bias']+delta[0]-ref@diff,self.prior+diff
+
+    def validate(self,added,features):
+        if len(added)<3:return None
+        X,y,blocks=self.design(added,features)
+        groups=sorted(set(blocks))
+        if len(groups)<3:return None
+        folds=min(5,len(groups))
+        fold=np.array([groups.index(b)%folds for b in blocks])
+        # Both scores refer to exactly the same uploaded examples.
+        original=np.array([self.s.quote(r)['unit'] for r in added])
+        updated=np.empty(len(y))
+        for j in range(folds):
+            test=fold==j
+            bias,coef=self.solve(X[~test],y[~test])
+            updated[test]=self.s.amount(bias+X[test]@coef)
+        def metrics(pred):
+            mse=float(np.mean((y-pred)**2))
+            return dict(rmse=math.sqrt(mse),r2=1-mse/float(np.var(y)) if np.var(y)>1e-12 else None)
+        return dict(folds=folds,blocks=len(groups),n=len(y),before=metrics(original),after=metrics(updated))
 
     def train(self,uploads):
         s=self.s
@@ -129,26 +181,23 @@ class Lab:
                         raise InputError(f'Row {n}: check area, zoning, height, Emsal and asking price against the form limits.') from None
                     added.append(r)
         if not uploads: return None,[]
-        # Ridge regression of log-price residuals. Penalize movement away from R05.
-        # Fixed, disjoint synthetic examples let a feature-only edit be refitted.
-        shift=np.zeros(len(s.x))
+        train=added or self.browse
+        X,y,_=self.design(train,features)
+        bias,coef=self.solve(X,y)
+        weights=dict(zip(self.keys,coef))
+        surface=np.full(len(s.x),bias)
+        for j,k in enumerate(s.names[2:-1],2):
+            surface+=weights[k]*s.tr(k,s.a[:,j].astype(float))
         for i,pair in features.items():
             for k,v in zip(('park_m','transit_m'),pair):
-                shift[i]+=s.W[k]*(math.log1p(v)-math.log1p(float(s.a[i,s.names.index(k)])))
-        train=added or self.browse
-        ids=np.array([self.cell(r) for r in train])
-        design=np.column_stack((np.ones(len(ids)),self.xy[ids]))
-        target=np.array([math.log1p(r['ask']/r['area'])-s.base[i]-
-                         s.attr(r['zone'],r['area'],r['emsal'],r['height']) for i,r in zip(ids,train)])-shift[ids]
-        coef=np.linalg.solve(design.T@design+15*np.eye(3),design.T@target)
-        shift+=coef[0]+coef[1]*self.xy[:,0]+coef[2]*self.xy[:,1]
-        fit=dict(shift=shift,features=features,training=len(ids))
-        fit['median']=float(np.median(s.amount(s.base+shift+s.attr())))
+                surface[i]+=weights[k]*(math.log1p(v)-math.log1p(float(s.a[i,s.names.index(k)])))
+        fit=dict(surface=surface,weights=weights,features=features,training=len(y))
+        fit['median']=float(np.median(s.amount(surface+s.attr(weights=weights))))
         return fit,added
 
     def handle(self,data):
         s=self.s
-        if not isinstance(data,dict) or set(data)-{'uploads','zone','point'}:
+        if not isinstance(data,dict) or set(data)-{'uploads','zone','point','band'}:
             raise InputError('Invalid request.')
         uploads=data.get('uploads',{})
         fit,added=self.train(uploads)
@@ -156,20 +205,26 @@ class Lab:
             return s.quote(data['point'],fit)
         zone=data.get('zone','Konut')
         if zone not in s.M['zones']:raise InputError('Unknown zoning.')
-        v=s.amount(s.base+s.attr(zone)+(fit['shift'] if fit else 0))
+        v=s.amount(fit['surface']+s.attr(zone,weights=fit['weights'])) if fit else s.amount(s.base+s.attr(zone))
         median=float(np.median(v))
         idx=v*100/median
+        band=data.get('band','')
+        if band not in ('','0','1','2','3','4','5'):
+            raise InputError('Unknown prediction class.')
+        prices=[400,800,1500,3000,6000]
+        mask=np.digitize(v,prices)==int(band) if band else None
         def layer(arr,bins):
-            return base64.b64encode(s.png(s.palette,np.digitize(arr,bins))).decode()
+            return base64.b64encode(s.png(s.palette,np.digitize(arr,bins),mask)).decode()
         version='R05'
         if fit:
-            version+='+'+hashlib.sha256(json.dumps(uploads,sort_keys=True).encode()).hexdigest()[:8]
+            version+='+1.3.0-'+hashlib.sha256(json.dumps(uploads,sort_keys=True).encode()).hexdigest()[:12]
         items=[]
         for j,r in enumerate(self.browse+added):
             q=s.quote(r,fit)
             items.append(dict(**r,**{k:q[k] for k in ('row','col','unit','gap','verdict')},
                               id=f'S{j+1:02}' if j<72 else f'U{j-71:02}'))
         return dict(items=items,version=version,median=median,zone=zone,
+                    cv=self.validate(added,fit['features']) if added else None,
                     date=datetime.now(timezone.utc).date().isoformat() if fit else '2026-12-21',
                     training=fit['training'] if fit else 0,before=self.before,after=self.score(fit),
-                    index=layer(idx,[40,70,100,150,250]),price=layer(v,[400,800,1500,3000,6000]))
+                    index=layer(idx,[40,70,100,150,250]),price=layer(v,prices))
